@@ -17,10 +17,7 @@ const clientAddress = (req) => req.ip || req.socket?.remoteAddress || "unknown";
 // that shares an IP or proxy is not locked out by other people's attempts.
 export const ipAndLoginKey = (req) => {
   const body = req.body && typeof req.body === "object" ? req.body : {};
-  const login = String(body.email || body.username || "")
-    .trim()
-    .toLowerCase()
-    .slice(0, 254);
+  const login = String(body.email || body.username || "").trim().toLowerCase().slice(0, 254);
   return `${clientAddress(req)}|${login}`;
 };
 
