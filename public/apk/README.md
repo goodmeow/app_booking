@@ -22,7 +22,8 @@ unduh tidak perlu diubah manual lagi.
 1.5.0 tidak bisa memperbarui diri sendiri karena build itu memanggil modul
 native yang salah ("Update failed." tanpa unduhan). Pasang **1.5.1 (28)**
 secara manual sekali (adb atau buka APK-nya di tablet). Setelah 1.5.1
-terpasang, pembaruan berikutnya berjalan normal lewat menu tablet.
+terpasang, pembaruan berikutnya (termasuk 1.6.0) berjalan normal lewat menu
+tablet karena jalur unduh sudah diperbaiki.
 
 Riwayat isi paket:
 
