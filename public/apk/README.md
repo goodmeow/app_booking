@@ -171,6 +171,18 @@ sebelum membuka installer.
   dua unduhan, dan alasan gagal dari native ikut ditampilkan. Paket distribusi
   21531488 byte, SHA-256 `249fc9c03bbb9900ae69ca3f4d5c1311febbdaa1674330a20857c7bc1571b811`.
 
+- 2026-11-11: naik 1.5.2 (versionCode 29)—build tag `1.5.2-29-1d36ebf`.
+  Satu siklus polling gagal tidak lagi langsung OFFLINE: status terakhir
+  dipertahankan, retry 5 detik, OFFLINE setelah 3 siklus gagal, dan request
+  dibatalkan setelah 10 detik. Paket distribusi 21531919 byte, SHA-256 `7de03884aa68a03bff4e52b198b5b9fe635ab74ffad6e982d6875bebf1f3ef77`.
+
+- 2026-11-09: naik 1.6.1 (versionCode 29)—build tag `1.6.1-29-7cb7177`.
+  Face unlock di tablet: scan wajah untuk check-in, extend, dan booking,
+  dengan kartu tetap cadangan. Tombol update memanggil modul native `KioskUpdate` (sebelumnya salah modul sehingga selalu "Update failed."). Base commit sudah rebase di atas 1.5.0
+  (main `982a4df`), jadi posisi toast dan layout tidak berubah. Paket
+  distribusi 21544060 byte, SHA-256
+  `acb7fecb84b10817faee04bce00b7dfe2017b3da16a659742c061ba86ea7386f`.
+
 ## Berkas lain
 
 - `webview-138.0.7204.179-armeabi-v7a.apk` — Android System WebView untuk
@@ -180,8 +192,3 @@ sebelum membuka installer.
   Berkas ini **tidak ada di git** — letakkan di folder `apk-assets/` (di samping
   `public/`) sebelum image web dibangun; compose memasangnya ke `/apk/assets/`.
   SHA-256 `15f741c07055676c189f220e39d8c6708573f2f8c4453f87caf783bca7a63945`.
-
-- 2026-11-11: naik 1.5.2 (versionCode 29)—build tag `1.5.2-29-1d36ebf`.
-  Satu siklus polling gagal tidak lagi langsung OFFLINE: status terakhir
-  dipertahankan, retry 5 detik, OFFLINE setelah 3 siklus gagal, dan request
-  dibatalkan setelah 10 detik. Paket distribusi 21531919 byte, SHA-256 `7de03884aa68a03bff4e52b198b5b9fe635ab74ffad6e982d6875bebf1f3ef77`.

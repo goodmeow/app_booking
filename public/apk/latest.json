@@ -1,8 +1,8 @@
 {
-  "versionCode": 30,
-  "versionName": "1.5.3",
+  "versionCode": 29,
+  "versionName": "1.6.1",
   "url": "/apk/kiosk-release.apk",
-  "sha256": "b58c79e3509d6d786214a85f34cf5a4cb41b2baefa84fa37c276217ffa139b59",
+  "sha256": "acb7fecb84b10817faee04bce00b7dfe2017b3da16a659742c061ba86ea7386f",
   "mandatory": false,
-  "notes": "Perbaikan UX kiosk: kontras overlay, guard ubah ruangan & selesai, timeout prompt kartu NFC, fallback string lengkap, dan kontrol LED."
+  "notes": "Face unlock di tablet (scan wajah, kartu tetap cadangan) dan perbaikan tombol update yang sebelumnya selalu gagal."
 }
