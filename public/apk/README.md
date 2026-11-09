@@ -166,10 +166,14 @@ sebelum membuka installer.
   master. SHA-256 `be42fd3599658724db41ddb16f82c12bde90f29d914f6c023c6dcaa49ac98c96`, 21.531.173 byte.
 
 - 2026-11-09: naik 1.5.1 (versionCode 28)—build tag `1.5.1-28-a1682e3`.
-  Perbaikan jalur update: tombol memanggil modul native `KioskUpdate`, manifest
-  dibaca ulang tepat sebelum unduh, timeout 15 detik, tap ganda tidak memulai
-  dua unduhan, dan alasan gagal dari native ikut ditampilkan. Paket distribusi
-  21531488 byte, SHA-256 `249fc9c03bbb9900ae69ca3f4d5c1311febbdaa1674330a20857c7bc1571b811`.
+  Perbaikan jalur update: tombol memanggil modul native `KioskUpdate` (1.5.0
+  salah modul sehingga selalu "Update failed."), manifest dibaca ulang tepat
+  sebelum unduh, timeout 15 detik, tap ganda tidak memulai dua unduhan, dan
+  alasan gagal dari native ikut ditampilkan. Paket distribusi 21531488 byte,
+  SHA-256 `249fc9c03bbb9900ae69ca3f4d5c1311febbdaa1674330a20857c7bc1571b811`.
+  Build internal 1.6.0 (28), 1.6.1 (29), dan 1.6.2 (30) dipakai untuk
+  menguji updater dan tidak pernah ditebar; rilis face unlock menyusul sebagai
+  1.6.0 (29).
 
 - 2026-11-11: naik 1.5.2 (versionCode 29)—build tag `1.5.2-29-1d36ebf`.
   Satu siklus polling gagal tidak lagi langsung OFFLINE: status terakhir
@@ -180,8 +184,17 @@ sebelum membuka installer.
   Manifest dibaca ulang tepat sebelum unduh (sha tidak basi bila paket
   dibangun ulang), permintaan manifest punya timeout 15 detik, tap ganda tidak
   memulai dua unduhan, dan alasan gagal dari native ikut ditampilkan. Paket
-  distribusi 21544370 byte, SHA-256
-  `6b6153b1b9632d4fca02cc5003f5fa0f93715f07c740eca98e4bd12a7ab1a24c`.
+  distribusi 21531488 byte, SHA-256
+  `249fc9c03bbb9900ae69ca3f4d5c1311febbdaa1674330a20857c7bc1571b811`. Build internal 1.6.0 (28), 1.6.1 (29), dan 1.6.2 (30) dipakai untuk
+  menguji updater dan tidak pernah ditebar; rilis face unlock menyusul sebagai
+  1.6.0 (29).
+
+- 2026-11-09: naik 1.6.0 (versionCode 29)—build tag `1.6.0-29-6fab162`.
+  Face unlock di tablet: tombol wajah, overlay scan, modul kamera native, dan
+  aksi check-in/extend/booking lewat wajah dengan kartu sebagai cadangan.
+  Dibangun di atas 1.5.1 (28), jadi perbaikan updater sudah terbawa; isi
+  rilis ini murni fitur face unlock. Paket distribusi 21544396 byte, SHA-256
+  `b60e1801741b06d8123e34ca27bd924449907fd07c5f90516e0b5e07e27ed228`.
 
 - 2026-11-09: naik 1.6.1 (versionCode 29)—build tag `1.6.1-29-7cb7177`.
   Face unlock di tablet: scan wajah untuk check-in, extend, dan booking,
