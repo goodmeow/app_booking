@@ -219,6 +219,26 @@ Alur default setiap bump versi (wajib, bukan opsional):
   `versionCode` 30 karena 29 tidak boleh dipakai ulang, dan membuat face 1.6.1
   naik ke 31 — pakai hanya bila patch ini harus ditebar mendesak sebelum face
   1.6.1 siap.
+### Face unlock pada branch ini (setelah rebase ke Rev 37)
+- **Layanan face unlock dipisah penuh dari app_booking**: ML service, DDL
+  (`tbl_face_templates`, `tbl_face_verify_log`), retensi log, dan kunci
+  embedding kini dimiliki repo `app_faceunlock-service`. app_booking berhenti
+  menghapus baris tabel face (`deleteExpiredFaceVerifyLog` dihapus) dan seed
+  tidak lagi men-truncate tabel itu.
+- **Compose opsional**: service `face` memakai `profiles: ["face"]`, app tidak
+  lagi `depends_on` face, dan `ALPINE_FACE_EMBEDDING_KEY` tidak wajib. Tanpa
+  profile, `docker-compose up -d` hanya menjalankan db/web/app dan kiosk tetap
+  memakai kartu.
+- **Menu Face read-only di CMS**: `GET /api/face/status` memeriksa `/health`
+  service (timeout 1,5 s, cache 30 s); `/api/access/menus` membuang menu `face`
+  bila service mati, termasuk untuk `super_admin`. Migrasi
+  `032_face_menu_access.sql` menambahkan kunci `face` ke matriks role dan
+  memberikannya ke `admin`. Dua tab baru: template terdaftar dan log
+  verifikasi, dengan nama karyawan di-resolve dari `tbl_users` di app_booking.
+- Enroll/hapus wajah dari CMS ditunda ke fase berikutnya.
+- `package.json` 3.15.17; APK tetap 1.5.0 (27) — tidak ada perubahan kiosk.
+- Verifikasi: `npm run verify` (format, build, client, unit) dan
+  `docker-compose config --services` tanpa/dengan `--profile face`.
 
 ### Ver 3 Rev 32 - 2026-11-05 (rilis sebelumnya)
 - **Kalender mingguan tidak lagi pecah jadi strip tipis**: `eventMaxStack={3}`
