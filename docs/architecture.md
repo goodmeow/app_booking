@@ -1,291 +1,187 @@
-# Arsitektur RoomBooking
+# Arsitektur RoomBooking (app_booking)
 
-Dokumen ini menjelaskan komponen, alur request, dan batas kepercayaan aplikasi
-**seperti kode saat ini** (diperiksa 2026-10-30). Versi acuan: CMS/API
-`3.13.0` (Ver 3 Rev 14), APK kiosk `1.4.5` (code 26) — lihat
-[`VERSIONING.md`](VERSIONING.md).
+Dokumen ini menjelaskan komponen, alur request, dan batas kepercayaan **master
+branch** per 2026-11-13.
+
+- CMS/API: `3.15.16` (Ver 3 Rev 32)
+- APK kiosk: `1.5.2 (29)` — repo terpisah `kioskapp`, lihat
+  [`kioskapp/docs/ARCHITECTURE.md`](../../kioskapp/docs/ARCHITECTURE.md)
+- Face unlock: ada di branch/repo terpisah (`app_faceunlock-service`), **tidak**
+  termasuk deployment master ini.
 
 ## 1. Komponen
 
-| Komponen | Teknologi | Lokasi kode | Port |
+| Komponen | Teknologi | Lokasi | Port |
 |---|---|---|---|
-| CMS (browser) | React 17, Ant Design 5, Redux Toolkit, React Router 5, FullCalendar | `client/` | Vite `:8081` (dev); nginx `:8082` (UAT) |
+| CMS | React 17, Ant Design 5, Redux Toolkit, React Router 5, FullCalendar | `client/` | Vite `:8081` (dev), nginx `:8082` (UAT) |
 | API + realtime | Express 4, Socket.io 4, `pg` Pool | `server/` | `:9091` |
-| Basis data | PostgreSQL 14/16 (`btree_gist`) | `database/migrations/` | internal container (UAT) / `:5432` (native) |
-| Tablet kiosk | React Native + modul native (NFC, relay USB serial, LED sysfs) | repo `kioskapp` | klien keluar (outbound) |
-| Reverse proxy | nginx: statik CMS + proxy `/api/` dan `/socket.io/` | `deploy/nginx/360booking.conf`, `deploy/docker/` | `:8082` (UAT) / `:80`,`:443` (produksi) |
-| Proses API (produksi) | systemd `360booking-server.service` | `deploy/systemd/` | `127.0.0.1:9091` |
+| Database | PostgreSQL 16 | `database/migrations/`, `database/seeds/` | internal container |
+| Kiosk tablet | React Native + modul native (NFC, relay, LED, updater) | repo `kioskapp` | klien keluar |
+| Reverse proxy | nginx: statik CMS + proxy `/api/` + `/socket.io/` | `deploy/docker/nginx.conf` | `:8082` → container `:80` |
+| Deploy alternatif | systemd + nginx host | `deploy/systemd/`, `deploy/nginx/` | `:9091` lokal |
 
-Perangkat keras tidak punya service sendiri: tablet menulis LED lewat
-`/sys/devices/platform/led_con_h/zigbee_reset`, membuka relay lewat USB serial
-9600 8N1, dan membaca UID NFC lewat modul native `KioskHardwareModule`
-(`kioskapp/android/app/src/main/java/com/kioskapp/hardware/KioskHardwareModule.java`).
-Server tidak mengakses perangkat; untuk kiosk, server hanya menerima nomor
-kartu yang sudah dinormalisasi tablet.
-
-## 2. Diagram komponen
+## 2. Diagram kontainer
 
 ```mermaid
 flowchart LR
   subgraph Klien
-    CMS["Browser CMS<br/>React 17 + Ant Design 5"]
-    KIOSK["Tablet kiosk<br/>APK React Native 1.4.5"]
+    CMS["Browser CMS<br/>React 17 + AntD 5"]
+    KIOSK["Tablet kiosk<br/>APK RN 1.5.2"]
   end
 
-  subgraph Host["Host aplikasi"]
-    EDGE["Vite dev :8081<br/>atau nginx :8082/:443"]
-    API["Express + Socket.io<br/>:9091"]
-    DB[("PostgreSQL 14/16")]
+  subgraph Host["Host aplikasi (Docker atau systemd)"]
+    NGINX["nginx :8082<br/>statik + proxy"]
+    API["Express + Socket.io :9091"]
+    DB[("PostgreSQL 16")]
   end
 
-  HW["NFC reader<br/>Relay CH340<br/>LED sysfs"]
+  HW["NFC reader<br/>relay CH340<br/>LED sysfs"]
 
-  CMS -->|"HTTP /api + WebSocket /socket.io"| EDGE
-  EDGE -->|"proxy /api, /socket.io"| API
-  API -->|"pg Pool (SQL langsung)"| DB
-  KIOSK -->|"HTTP /api/kiosk (poll 20 dtk)"| EDGE
+  CMS -->|"HTTP /api + WS /socket.io"| NGINX
+  KIOSK -->|"HTTP /api/kiosk (poll 20 s)"| NGINX
+  NGINX -->|"proxy_pass"| API
+  API -->|"SQL via pg Pool"| DB
   KIOSK -->|"USB serial / NFC / sysfs"| HW
 ```
 
-Catatan: APK kiosk **tidak** memakai Socket.io; tablet memuat ulang konteks dan
-jadwal setiap 20 detik (`kioskapp/src/components/KioskDisplay.tsx`). Satu siklus
-poll dicoba hingga **3 kali** dengan backoff (0,7 dtk lalu 1,4 dtk) sebelum
-layar berubah ke `OFFLINE`, jadi restart singkat server tidak langsung
-menampilkan offline. CMS memakai Socket.io untuk invalidasi
-(`client/redux/websocket.js`).
+Tablet **tidak** memakai Socket.io. Semua data kiosk diambil lewat HTTP polling;
+Socket.io hanya untuk CMS.
 
-## 3. Alur request
+## 3. Modul server
 
-### 3.1 Login CMS
-
-```mermaid
-sequenceDiagram
-  autonumber
-  participant B as Browser CMS
-  participant E as Vite/nginx
-  participant A as Express /api/auth/signin
-  participant S as auth.service
-  participant D as PostgreSQL
-  B->>E: POST /api/auth/signin {email|username, password}
-  E->>A: teruskan /api/auth/signin
-  A->>S: authenticateCredentials(login, password)
-  S->>D: SELECT principal by email/username
-  D-->>S: row (password bcrypt, role, is_deleted)
-  S->>S: bcrypt.compare + cek type employee + role
-  S-->>A: principal
-  A->>S: signPrincipalToken (HS256, iss/aud, exp 1d)
-  S-->>A: JWT
-  A-->>B: 200 {token, user} + cookie httpOnly `t`
-  B->>B: simpan sesi di sessionStorage/localStorage
+```
+server/
+  server.js              bootstrap, HTTP + Socket.io, timer background
+  express.js             middleware global: JSON limit, helmet/CSP, CORS, telemetry
+  routes/index.js        mount semua feature router di /api
+  features/
+    auth/                signin/signup/signout, JWT, token_version
+    accounts/            proyeksi akun, kredensial, kartu
+    users/               CRUD user, impor CSV, kartu, lantai
+    rooms/               ruangan, status, usage report
+    events/              booking, recurrence, konflik, check-in, auto-release
+    kiosk/               login perangkat, konteks, aksi, refresh token, pairing
+    settings/            pengaturan global, branding, backup
+    access/              matriks menu per role
+    audit/               log audit + retensi
+    setup/               bootstrap super admin pertama
+  security/              auth.middleware, kiosk-auth.middleware, rate-limit
+  db/pool.js             pg Pool + withTransaction
+  socket/                autentikasi Socket.io + room scoping
 ```
 
-- Rate limit hanya menghitung percobaan gagal: 10 per akun per IP dan 100 per
-  IP dalam 15 menit (`server/security/rate-limit.middleware.js`).
-- Login room account ditolak karena `authenticateCredentials` mensyaratkan
-  `type === "employee"` (`server/features/auth/auth.service.js:18-28`).
-- Setelah login, setiap request membawa `Authorization: Bearer <token>`;
-  middleware memverifikasi ulang akun ke DB, jadi akun yang dihapus/nonaktif
-  langsung ditolak (`server/security/auth.middleware.js:9-18`).
+Alur request CMS: `browser → nginx → /api/* → express → feature router →
+security middleware → service → repository → PostgreSQL`.
 
-### 3.2 Membuat meeting dari CMS
+## 4. Autentikasi dan batas kepercayaan
 
-```mermaid
-sequenceDiagram
-  autonumber
-  participant U as EventEditor (CMS)
-  participant A as POST /api/events
-  participant S as event.service
-  participant D as PostgreSQL
-  U->>A: single: array attendee / recurring: {bookingKind, roomIds, recurrence}
-  A->>S: createEvents(body, principal)
-  S->>S: normalizedCreate + validateHeader (durasi, timezone)
-  S->>D: resolveParticipants (room & employee aktif)
-  S->>S: assertRoomFloorAccess (kecuali Admin/Super Admin)
-  S->>S: buildOccurrences (bila recurring)
-  S->>D: BEGIN
-  S->>D: INSERT tbl_event_series (bila recurring)
-  loop setiap occurrence
-    S->>D: INSERT tbl_events
-    S->>D: INSERT tbl_event_details (room + peserta)
-  end
-  D->>D: trigger phase9_sync_event_room mengisi tbl_event_rooms
-  D-->>S: COMMIT (atau 23P01 bila overlap)
-  S-->>A: series + occurrences
-  A->>A: emitEventInvalidation ke user/room terdampak
-  A-->>U: 200
-```
-
-- Bentuk payload CMS saat ini: **single** dikirim sebagai array legacy
-  (`client/domain/events/event-contract.js:104-119`), **recurring** memakai
-  bentuk modern `roomIds`/`attendeeIds`/`visitorEmails`.
-- Bentrok ruangan tidak dicek dengan `SELECT` lalu `INSERT`: constraint
-  exclusion `tbl_event_rooms_no_overlap` yang menolak, dan kode `23P01`
-  dipetakan menjadi `409 ROOM_CONFLICT`
-  (`database/migrations/006_phase9_scheduler.sql:48-50`,
-  `server/features/events/event.service.js:228`).
-- `POST /api/events/preview` memakai perencanaan yang sama tetapi hanya
-  mengembalikan daftar konflik (tanpa menulis DB).
-
-### 3.3 Check-in dari kiosk
-
-```mermaid
-sequenceDiagram
-  autonumber
-  participant T as Tablet kiosk
-  participant A as Express /api/kiosk
-  participant K as kiosk.service
-  participant D as PostgreSQL
-  T->>A: PUT /api/kiosk/events/check-in {event_id, card_number}
-  A->>A: requireKiosk (JWT audience kiosk + token_version)
-  A->>K: checkInKioskEvent
-  K->>D: BEGIN; SELECT event + booking ruangan FOR UPDATE
-  K->>K: kartu harus milik organizer/peserta atau master card
-  K->>K: now harus di [start - early_minutes, start + late_minutes)
-  K->>D: UPDATE tbl_events SET checked_in = now()
-  K->>D: COMMIT
-  A->>A: emitEventInvalidation (user/room)
-  A-->>T: 200 event
-```
-
-- Jendela check-in memakai dua nilai settings: `time_of_event_start_soon`
-  (boleh check-in sebelum mulai) dan `not_checked_in_time_limit` (batas
-  terlambat). Seed sanitized: 10 dan 15 menit
-  (`database/seeds/development.sql:104-120`).
-- Kiosk hanya boleh menyentuh event yang ruangannya sama dengan perangkat
-  (`findKioskEventActionContext` memfilter `booking.room_id`).
-- Bila kartu bukan milik organizer/peserta dan bukan master card → `403`;
-  di luar jendela → `409 CHECK_IN_WINDOW`; sudah check-in →
-  `409 ALREADY_CHECKED_IN` (`server/features/kiosk/kiosk.service.js`).
-- Aksi **+15 menit** (`POST /api/kiosk/events/extend`) memakai verifikasi kartu
-  yang sama: body wajib `card_number`, dan server menolak kartu yang bukan
-  organizer/peserta/master (`403`). Guard ini tidak bisa dilewati dari UI.
-- `GET /api/kiosk/context` mengirim `cmsVersion` dari `package.json` server;
-  tablet menampilkannya di footer bersama versi APK
-  (`v1.4.5 (26) · CMS 3.13.0`).
-
-### 3.4 Invalidasi realtime
-
-```mermaid
-sequenceDiagram
-  autonumber
-  participant M as Mutasi (CMS/kiosk)
-  participant A as Controller
-  participant S as Socket.io
-  participant C as CMS lain
-  M->>A: POST/PUT/DELETE event
-  A->>A: hitung audience sebelum & sesudah mutasi
-  A->>S: emit response:event {type:"events:changed"}
-  S-->>C: hanya ke channel user:<uuid> / room:<uuid>
-  C->>C: RTK Query invalidateTags(["events"]) lalu refetch
-```
-
-| Channel | Siapa yang join | Isi |
+| Aktor | Bukti | Cakupan |
 |---|---|---|
-| `user:<uuid>` | Setiap karyawan saat connect | Invalidasi event yang ia organizer/peserta |
-| `room:<uuid>` | Kiosk (otomatis), CMS saat memilih ruangan | Invalidasi jadwal ruangan |
-| `device:<uuid>` | Kiosk (otomatis) | `response:kiosk-config` saat admin mengubah LED/NFC/judul; socket diputus saat perangkat dicabut |
+| CMS admin/resepsionis/karyawan | JWT HS256 (`aud=360-scheduler-web`), umur `JWT_EXPIRY_TOKEN` | `/api/*` sesuai role + matriks menu |
+| Tablet kiosk | JWT HS256 (`aud=360-scheduler-kiosk`), umur 15 menit + refresh token 30 hari | hanya `/api/kiosk/*`, terikat `device_id` + `room_id` |
+| Setup | tanpa token, hanya saat belum ada admin | `GET /api/setup/status`, `POST /api/setup` |
 
-- Handshake socket memakai JWT yang sama dengan HTTP; karyawan dan kiosk
-  dibedakan dari klaim (`server/socket/webSocket.js`).
-- Payload sengaja **tanpa data meeting**; klien wajib refetch lewat HTTP yang
-  sudah menerapkan proyeksi privasi.
-- Mutasi yang memindahkan meeting mengirim invalidasi ke audience lama **dan**
-  baru (`mergeEventAudiences` di `server/socket/event-invalidation.js`).
-- Timer server tiap 60 detik melepas booking no-show dan mengirim invalidasi
-  (`server/server.js:49-58`).
-- `response:setting` masih di-emit global, tetapi tidak ada listener di CMS
-  (`client/redux/websocket.js` hanya mendengar `response:event`), sehingga
-  perubahan settings belum otomatis menyegarkan halaman lain.
+- `algorithms: ["HS256"]`, `issuer` dan `audience` diperiksa; `token_version`
+  di database membatalkan token lama saat sandi berubah/akun di-revoke.
+- Menu CMS adalah lapisan kedua: super admin selalu penuh, role lain mengikuti
+  `tbl_role_menu_access`; cache 30 detik dibersihkan saat matriks disimpan.
+- Rate limit disimpan di **PostgreSQL** (`tbl_rate_limit_buckets`, migrasi 028)
+  supaya beberapa proses berbagi satu anggaran. Store yang gagal = fail-open
+  dengan satu warning per window, bukan menjatuhkan API.
+- Helmet CSP + CORS allowlist (`CORS_ORIGINS`); cookie tidak dipakai, token di
+  header `Authorization`.
+- Kiosk hanya boleh keluar ke server; server tidak pernah menghubungi tablet.
 
-### 3.5 Kontrol akses, lantai, dan audit
+## 5. Data dan migrasi
 
-Otorisasi berlapis, dari yang paling tetap ke yang paling mudah diubah:
+Tabel utama: `tbl_users`, `tbl_role`, `tbl_role_menu_access`, `tbl_user_cards`,
+`tbl_card_masters`, `tbl_rooms` (akun `type='room'`), `tbl_events`,
+`tbl_event_rooms`, `tbl_event_details`, `tbl_event_series`, `tbl_app_settings`,
+`tbl_branding_settings`, `tbl_brand_assets`, `tbl_kiosk_devices`,
+`tbl_audit_log`, `tbl_rate_limit_buckets`.
 
-| Lapis | Diatur oleh | Efek |
-|---|---|---|
-| Peran | `tbl_role` (`super_admin`, `admin`, `receptionist`, `user`) | Menentukan cakupan data (semua event, lantai, event sendiri) |
-| Matrix menu | `tbl_role_menu_access` per peran × menu, disimpan Super Admin | `menuAccess(key)` menolak endpoint dengan `403`; navigasi CMS ikut menyembunyikan menu |
-| Lantai | `tbl_users.floors` (fallback `tbl_users.floor`) | `coversFloor`/`coversAnyFloor` membatasi ruangan; `all` = semua lantai |
-| Perlindungan akun | `tbl_users.is_protected` + role `super_admin` | Akun setup tidak bisa dihapus/diturunkan |
+- Migrasi berurutan di `database/migrations/`, dicatat di `schema_migrations`.
+- Entrypoint container menjalankan semua migrasi dalam **satu sesi psql** di
+  bawah `pg_advisory_lock('schema_migrations')`, jadi dua container yang start
+  bersamaan tidak menerapkan file yang sama dua kali.
+- `027` khusus branch face unlock; master tidak membuat tabel face.
+- Nomor `028` (rate limit) sudah dipakai di master.
 
-- `superAdminOnly` menjaga `/api/access/matrix` (GET/PUT) dan `/api/audit`.
-  Super Admin melewati matrix dan selalu mendapat semua menu
-  (`GET /api/access/menus` mengembalikan seluruh `MENU_KEYS`).
-- `ADMIN` dan `SUPER_ADMIN` sama-sama dikecualikan dari aturan lantai
-  (`FLOOR_EXEMPT_ROLES`) dan sama-sama boleh memesan atas nama karyawan;
-  bedanya hanya matrix/audit dan hak menetapkan role Super Admin.
-- Resepsionis memakai `floors` untuk dua hal: ruangan yang boleh dipesan
-  (`assertRoomFloorAccess`) dan event yang boleh dilihat/diubah
-  (`receptionistCoversEventFloor` memakai `event.room_floors`).
-- `writeAudit` menulis `tbl_audit_log` di dalam transaksi yang sama dengan
-  perubahan (role, lantai, kartu, reset sandi, settings, master card, matrix).
-  Nomor kartu ditampilkan penuh (hanya admin yang bisa membuka log); nama pelaku disalin agar riwayat tetap terbaca bila
-  akunnya dihapus. Tidak ada endpoint ubah/hapus audit.
-- Cache menu per peran berumur 30 detik di proses API; `saveMenuAccess`
-  membersihkannya, jadi proses lain (bila kelak scale-out) bisa tertinggal
-  maksimal 30 detik.
+## 6. Kontrak kiosk
 
-## 4. Zona waktu
-
-| Aspek | Perilaku saat ini |
+| Endpoint | Fungsi |
 |---|---|
-| Zona acuan | `APP_TIMEZONE`, default `Asia/Jakarta`; divalidasi saat boot dan gagal start bila bukan IANA valid (`config/config.js:78-82`) |
-| Penyimpanan | `tbl_events.start_date/end_date` bertipe `timestamp without time zone` + kolom `timezone`; ditulis `$ts::timestamptz AT TIME ZONE $tz` dan dibaca `AT TIME ZONE e.timezone` |
-| Input | Timestamp wajib menyertakan `Z` atau offset numerik (`parseInstant`, `server/features/events/event-time.js:61-70`) |
-| Tanggal kalender | `GET /api/events` dan `/api/kiosk/schedule` memakai `YYYYMMDD` lokal, bukan ISO |
-| Jam lokal tidak ada | Kombinasi tanggal+jam yang tidak ada di zona tersebut ditolak `400 INVALID_LOCAL_TIME` (`zonedPartsToDate`) |
-| Rekurensi | Dihitung pada kalender lokal (hari/bulan), bukan dengan menambah 24 jam, sehingga pergantian DST tidak menggeser jam dinding |
+| `POST /api/kiosk/auth` | login akun ruangan, terbitkan access + refresh token |
+| `POST /api/kiosk/refresh` | rotasi refresh token, terbitkan access baru |
+| `GET /api/kiosk/context` | ruangan, device, setting, `serverTime` |
+| `GET /api/kiosk/schedule` | jadwal ringkas hari itu (tanpa subjek/deskripsi) |
+| `POST /api/kiosk/events/*` | check-in, extend, complete, instant, book, early-finish |
+| `POST /api/kiosk/door-open` | buka pintu |
+| `GET/PATCH/DELETE /api/kiosk/devices*` | inventaris/pairing dari CMS |
 
-`Asia/Jakarta` tidak memakai DST, tetapi kode tetap memakai konversi zona
-generik agar aman bila `APP_TIMEZONE` diganti.
+Semua respons kiosk memakai proyeksi publik: tidak ada email peserta, deskripsi,
+atau data pribadi lain. `device_id` dan `room_id` diambil dari token, bukan dari
+body request.
 
-## 5. Privasi proyeksi
+## 7. Realtime (Socket.io)
 
-| Konteks | Aturan | Sumber |
+- Autentikasi saat handshake (`auth.token`), menerima token CMS atau kiosk.
+- Room: `user:<id>` untuk CMS, `room:<id>` dan `device:<id>` untuk kiosk.
+- Invalidasi event dikirim ke audience yang terdampak saja, bukan broadcast.
+- Kiosk tidak berlangganan; ia tetap polling.
+
+## 8. Pekerjaan background
+
+| Timer | Interval | Catatan |
 |---|---|---|
-| Kalender CMS, bukan organizer/peserta | `visibility:"busy"`, judul `[NamaDepan, HH:mm - HH:mm]`, tanpa subjek/deskripsi/peserta | `projectCalendarEvent`, `server/features/events/event.service.js:250-283` |
-| Kiosk, judul | Selalu `[NamaDepan, HH:mm - HH:mm]`; subjek tidak pernah masuk judul | `getKioskSchedule`, `server/features/kiosk/kiosk.service.js:226-250` |
-| Kiosk, `showSubject` | `false` → `subject` dan `organizerName` bernilai `null`; `true` → keduanya dikirim | kolom `tbl_kiosk_devices.show_subject` (default `true`, migrasi 011) |
-| Socket.io | Hanya `{type:"events:changed"}`, tanpa subjek/peserta | `emitEventInvalidation` |
-| HTTP detail event | Hanya Admin/Super Admin, organizer, peserta terdaftar, atau resepsionis yang memegang lantai ruangan | `getEventDetails`, `canView`, `server/features/events/event.service.js` |
+| Auto-release booking yang tidak check-in | 60 detik | `FOR UPDATE SKIP LOCKED`, aman antar-proses |
+| Backup scheduler | cek tiap 60 detik | advisory lock `360booking_backup`, retensi 1–365 hari |
+| Retensi audit | harian | hapus per batch 5.000 baris |
 
-Pemilik meeting tetap melihat data lengkap di CMS karena ia organizer; kartu
-dan nomor kartu hanya dikembalikan ke admin (proyeksi whitelist, migrasi
-hardening 2026-10-23).
+Semua proses menjalankan timer yang sama; pengaman antar-proses ada di SQL
+(`SKIP LOCKED` / advisory lock), bukan di asumsi satu instance.
 
-## 6. Test bed vs produksi
+## 9. Deployment
 
-| Aspek | UAT local test bed / live (Docker Alpine) | Produksi native (nginx + systemd) |
+**Docker (UAT/produksi kecil)** — `deploy/docker/compose.alpine.yaml`:
+
+```bash
+cp deploy/docker/.env.example deploy/docker/.env   # isi secret + origin
+docker compose -f deploy/docker/compose.alpine.yaml -p roombooking-alpine up -d --build
+```
+
+| Service | Publikasi | Catatan |
 |---|---|---|
-| Origin | Satu origin `http://<host>:8082` (nginx container) | Satu origin `http(s)://<domain>` |
-| Proxy | nginx container mem-proxy `/api/*` dan `/socket.io` ke app `:9091` | nginx `location /api/` dan `/socket.io/` ke `127.0.0.1:9091` |
-| Statik | `/usr/share/nginx/html` di image web | `/opt/360booking/client` + fallback SPA |
-| Database | Container `postgres:16-alpine` (tidak dipublikasikan) | PostgreSQL lokal `:5432` |
-| CORS | `ALPINE_CORS_ORIGINS` di `deploy/docker/.env` (di-ignore) | `CORS_ORIGINS=https://<domain>` (tanpa wildcard) |
-| Trust proxy | kosong/false | `TRUST_PROXY=1` (satu hop nginx) |
-| Realtime | nginx `Upgrade`/`Connection` | nginx `Upgrade`/`Connection` + timeout 7 hari |
+| `web` | `8082:80` | nginx, menyajikan CMS + `/apk` |
+| `app` | `127.0.0.1:9191:9091` | API + Socket.io (debug langsung) |
+| `db` | tidak dipublikasikan | named volume |
 
-Pengembangan lokal memakai `npm run development` (Vite `:8081` + API `:9091`,
-`vite.config.js:65-80` mem-proxy `/api` dan `/socket.io`) dengan `PGDATABASE`
-dari `.env`. Alur `npm run demo` sudah tidak dipakai sebagai prosedur.
+`public/apk/kiosk-release.apk` + `latest.json` ikut image web; APK besar
+(WebView) dilayani dari folder host `apk-assets/` yang di-mount ke
+`/apk/assets/` dan tidak disimpan di git.
 
-Catatan: `GET /api/health` tetap tanpa autentikasi sehingga dapat dipakai
-sebagai probe di kedua lingkungan.
+**Systemd** — `deploy/01…05-*.sh`, `deploy/systemd/360booking-backup.*`,
+`deploy/nginx/360booking.conf` untuk instalasi host.
 
-## 7. Batasan yang diketahui
+UAT memakai branch `clean`, yaitu snapshot dari `master` (lihat
+`docs/project-status.md`), bukan `master` langsung.
 
-- Server berjalan **satu proses**: dependensi `redis` masih ada di
-  `package.json`, tetapi tidak diimpor server mana pun; tidak ada adapter
-  Socket.io Redis, jadi scale-out horizontal belum didukung.
-- Content-Security-Policy dimatikan (`helmet({contentSecurityPolicy:false})`).
-- APK kiosk memakai polling, bukan push; perubahan jadwal terlihat paling lama
-  ~20 detik setelah invalidasi server.
-- Perubahan settings belum menyegarkan klien lain secara realtime.
-- `tbl_rooms` (tabel legacy) masih ada di skema tetapi tidak dipakai server;
-  ruangan disimpan sebagai `tbl_users.type='room'`.
+## 10. Build dan verifikasi
 
-## 8. Belum dapat diverifikasi
+| Perintah | Isi |
+|---|---|
+| `npm run verify` | format check, build client, build server, 101 test client, 98 test unit |
+| `npm run test:server:regression` | 106 test terhadap DB parity disposable |
+| `npm run test:server:parity` | 8 test membandingkan bundle legacy `dist/server` dengan kode sekarang |
+| `npm run lint` | ESLint |
 
-- Perilaku nginx/TLS produksi belum dijalankan pada sesi ini; klaim pada
-  bagian 6 berasal dari konfigurasi di `deploy/`, bukan hasil uji beban.
-- Skala lebih dari satu instance API belum pernah diuji.
+`dist/server/server.bundle.js` adalah baseline legacy untuk parity test dan
+sengaja dilacak; `dist/client/` tidak lagi dilacak.
+
+## 11. Batasan yang diketahui
+
+- Token kiosk berumur 15 menit; tablet harus bisa refresh (butuh koneksi).
+- Rate limit fail-open: saat database mati, login tidak dibatasi.
+- Backup hanya lokal ke volume/host; salinan off-host belum otomatis.
+- Tanpa TLS, token dan data perjalanan lewat HTTP di LAN (gunakan nginx TLS di
+  produksi).
