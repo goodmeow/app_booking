@@ -4,15 +4,18 @@ Peta seluruh dokumentasi proyek. Mulai dari
 [`handover/START-HERE.md`](handover/START-HERE.md) bila baru bergabung, atau
 dari [`../README.md`](../README.md) untuk instalasi cepat.
 
-Versi acuan dokumen: CMS/API **3.13.0** (Ver 3 Rev 14), APK kiosk **1.4.5**
-(versionCode 26, build tag `1.4.5-26-a6390a2`). Setiap perubahan versi dicatat
-di [`VERSIONING.md`](VERSIONING.md).
+Versi acuan dokumen: CMS/API **3.15.17** (Ver 3 Rev 33), APK kiosk **1.5.2**
+(versionCode 29). Build tag APK terakhir yang tercatat di riwayat rilis
+`public/apk/README.md`; setiap perubahan versi dicatat di
+[`VERSIONING.md`](VERSIONING.md).
 
-Lingkungan saat ini (2026-10-30, commit `v3.13.0`, migrasi terakhir
-`026_event_room_timezone.sql`): UAT local test bed `http://127.0.0.1:8082` dan
-UAT live `http://<uat-host>:8082`, keduanya app/web/db sehat. Bukti uji
-terakhir: client **99/99**, unit server **85/85**, regresi **105/105**, parity
-**8/8**. Alur `npm run demo` sudah tidak dipakai; lihat
+Lingkungan saat ini (2026-11-23, commit `fea8925`, migrasi terakhir
+`031_events_period_index.sql`): UAT local test bed `http://127.0.0.1:8082` dan
+UAT live `http://<uat-host>:8082`, keduanya app/web/db sehat dan menyajikan CMS
+3.15.17. Bukti uji terakhir: client **102/102**, unit server **98/98**,
+`build:client` + `build:server:check` lulus, lint 0 error. Regresi **105/105**
+dan parity **8/8** adalah angka 2026-10-30 yang belum dijalankan ulang. Alur
+`npm run demo` sudah tidak dipakai; lihat
 [`operations-runbook.md`](operations-runbook.md) §3.
 
 ## Untuk product champion dan operator

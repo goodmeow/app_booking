@@ -28,8 +28,11 @@ Skrip demo masih ada di repo karena dirujuk harness unit/parity.
 
 | Lingkungan | URL | Commit | Migrasi | Status |
 |---|---|---|---|---|
-| UAT local test bed | `http://127.0.0.1:8082` | `v3.13.0` | `026_event_room_timezone.sql` | app/web/db sehat |
-| UAT live | `http://<uat-host>:8082` | `v3.13.0` | `026_event_room_timezone.sql` | app/web/db sehat |
+| UAT local test bed | `http://127.0.0.1:8082` | `fea8925` | `031_events_period_index.sql` | app/web/db sehat |
+| UAT live | `http://<uat-host>:8082` | `fea8925` | `031_events_period_index.sql` | app/web/db sehat |
+
+Keduanya menyajikan CMS **3.15.17** (Ver 3 Rev 33); dideploy ulang
+2026-11-23.
 
 ```bash
 git clone <repo-url> app_booking
@@ -55,7 +58,7 @@ operator, jangan ditulis di repo. Detail prosedur ada di
 | Database | `database/migrations/` (urut), seed disposable di `database/seeds/` |
 | Test | `server/tests/unit|parity|regression`, `client/tests` |
 | Deploy Ubuntu 22.04 | `deploy/` (lihat `deploy/README.md`) |
-| Versi & riwayat | `docs/VERSIONING.md`, `package.json` (`3.13.0` = Ver 3 Rev 14), APK kiosk `1.4.5` (code 26) |
+| Versi & riwayat | `docs/VERSIONING.md`, `package.json` (`3.15.17` = Ver 3 Rev 33), APK kiosk `1.5.2` (code 29) |
 
 ## 4. Alur kiosk singkat
 
@@ -70,7 +73,7 @@ operator, jangan ditulis di repo. Detail prosedur ada di
    - **Sampai HH:MM** hanya muncul bila masih ada meeting berikutnya hari itu;
    - **Finish/Selesai** disembunyikan; muncul setelah **5 tap** pada pill
      **IN USE** (easter egg operator).
-4. Footer kios menampilkan versi APK + versi CMS (`v1.4.5 (26) · CMS 3.13.0`),
+4. Footer kios menampilkan versi APK + versi CMS (`v1.5.2 (29) · CMS 3.15.17`),
    berguna untuk memastikan tablet dan server memakai rilis yang sama.
 5. Admin mengelola perangkat di CMS → Manajemen → Perangkat Tablet (LED,
    tampilkan judul, cabut perangkat, unduh APK). Pengaturan global (timer
@@ -79,9 +82,9 @@ operator, jangan ditulis di repo. Detail prosedur ada di
    Di bagian bawah tab yang sama, **Super Admin** melihat **matrix menu per
    peran** dan **log audit**.
 6. Update APK tablet: unduh dari `https://<domain>/apk/index.html` (atau tombol
-   Unduh APK Tablet). Versi saat ini `1.4.5` (26), build tag
-   `1.4.5-26-a6390a2`; footer tablet menampilkan
-   `v1.4.5 (26) · CMS 3.13.0`.
+   Unduh APK Tablet). Versi saat ini `1.5.2` (29); footer tablet menampilkan
+   `v1.5.2 (29) · CMS 3.15.17`. Build tag distribusi tercatat di
+   `public/apk/README.md`.
 
 ## 5. Gate kualitas
 
@@ -90,10 +93,12 @@ npm run verify                  # build client+server, test client + unit server
 npm run test:server:regression  # end-to-end API (reset DB parity; pairing tablet aman)
 ```
 
-Angka terakhir 2026-10-30 (checkout build `/home/goodmeow/build/app_booking`):
-client **99/99**, unit server **85/85**, regresi **105/105** (0 skip), parity
-prepare **2/2**, parity **8/8**; lint 0 error (warning tersisa). Regresi/parity
-me-reset database `360booking_parity_test`, bukan database UAT.
+Angka terakhir 2026-11-23 (checkout build `/home/goodmeow/build/app_booking`,
+commit `fea8925`): client **102/102**, unit server **98/98**; `build:client` dan
+`build:server:check` lulus, lint 0 error (warning tersisa). Regresi **105/105**
+(0 skip) dan parity **8/8** berasal dari 2026-10-30 dan **belum dijalankan
+ulang** pada rilis ini. Regresi/parity me-reset database
+`360booking_parity_test`, bukan database UAT.
 
 CI (`.github/workflows/ci.yml`) menjalankan `verify`; suite paritas/regresi
 butuh PostgreSQL disposable sehingga dijalankan manual/ops.

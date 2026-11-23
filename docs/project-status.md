@@ -1,23 +1,24 @@
 # Status Proyek RoomBooking
 
-Snapshot: **2026-10-30, WIB**. Angka kesiapan adalah penilaian berbobot, bukan
-metrik otomatis.
+Snapshot: **2026-11-23, WIB** untuk versi dan lingkungan; skor kesiapan masih
+penilaian **2026-10-30** (lihat tabel di bawah). Angka kesiapan adalah penilaian
+berbobot, bukan metrik otomatis.
 
 ## Versi dan akses
 
 | Item | Nilai |
 |---|---|
-| CMS/API | **3.13.0** (Ver 3 Rev 14) |
-| APK kiosk | **1.4.5 (26)** |
-| Rilis app | **`v3.13.0`** (2026-10-30) |
-| Migrasi terakhir | `026_event_room_timezone.sql` |
-| UAT local test bed | `http://127.0.0.1:8082` — app/web/db sehat |
-| UAT live | `http://<uat-host>:8082` — app/web/db sehat |
+| CMS/API | **3.15.17** (Ver 3 Rev 33) |
+| APK kiosk | **1.5.2 (29)** |
+| Rilis app | **`fea8925`** (2026-11-23) |
+| Migrasi terakhir | `031_events_period_index.sql` |
+| UAT local test bed | `http://127.0.0.1:8082` — app/web/db sehat, menyajikan CMS 3.15.17 |
+| UAT live | `http://<uat-host>:8082` — app/web/db sehat, menyajikan CMS 3.15.17 |
 | Domain baru | `<uat-domain>` — DNS + vhost nginx **belum aktif** |
 | Database | `360booking` (PostgreSQL 16 di stack Docker UAT) |
 | Commit rilis 3.12.1 (historis) | `69fc547` + `3.12.0` (bump) + `ec6baac` + `5509fe8` + `c43be28` + `45785a5` + `60af46e` + `6452b7c` + `4f463fb` + `26691c8` + `1ee10c7` + `3b9f623` + `6cb0704` + `0d17a4f` |
 | Commit dasar app (historis) | `9eb8c37` + `37cebaa` + `678ab49` |
-| Commit kiosk | `a6390a2` (APK 1.4.5 build tag `1.4.5-26-a6390a2`) |
+| Commit kiosk | `1d36ebf` (APK 1.5.2 build tag `1.5.2-29-1d36ebf`) |
 | Commit clean | snapshot `clean` terbaru (sinkron dengan master) |
 | Commit artefak REA | `f266e33` (`app_360booking`) |
 
@@ -41,7 +42,8 @@ metrik otomatis.
 
 ## Sudah selesai
 
-- CMS/API 3.13.0, APK 1.4.5, branding upload, week start, backup settings.
+- CMS/API 3.15.17 (Ver 3 Rev 33), APK 1.5.2 (29), branding upload, week start,
+  backup settings.
 - **Resepsionis**: tombol Edit/Batalkan mengikuti flag `can_mutate`; meeting
   karyawan di lantai akses resepsionis bisa dibatalkan.
 - **Update APK semi-otomatis**: kiosk cek `/apk/latest.json` tiap 6 jam,
@@ -52,18 +54,20 @@ metrik otomatis.
   dipegang, dan log audit untuk role/lantai/kartu/pengaturan/akses
   (endpoint `/api/access/*` dan `/api/audit` hanya untuk Super Admin).
 - **Distribusi APK**: halaman `/apk/index.html` + `kiosk-release.apk` current
-  (build tag `1.4.5-26-a6390a2`, 21.530.462 byte, SHA-256 `adb6af93…a338d6`);
-  copy kiosk netral "Siap digunakan / Belum ada jadwal berikutnya".
+  (paket **1.5.2 (29)**, build tag `1.5.2-29-1d36ebf`); ukuran dan SHA-256
+  terbaru ada di riwayat `public/apk/README.md`; copy kiosk netral "Siap
+  digunakan / Belum ada jadwal berikutnya".
 - **UAT berjalan sebagai stack Docker Compose di VM Linux**: UAT local test bed
   `http://127.0.0.1:8082` dan UAT live `http://<uat-host>:8082` sama-sama
-  tag `v3.13.0`; CMS root, `/api/health`, dan `/apk/index.html` balas
-  HTTP 200; container app/web/db healthy.
+  dideploy ulang **2026-11-23** pada commit `fea8925` (CMS 3.15.17); CMS root,
+  `/api/health`, dan `/apk/index.html` balas HTTP 200; container app/web/db
+  healthy.
 - **Revamp CMS Ant Design 5 sudah merge ke `master` dan dirilis `v3.13.0`**;
   tag `v3.13.0` sudah dibuat; go-live produksi belum.
 - **Alur `npm run demo` tidak lagi dipakai.** Skrip demo masih ada di repo
   karena dirujuk harness unit/parity, bukan prosedur kerja; pengujian berjalan
   di UAT local test bed dan UAT live. Tidak ada migrasi baru setelah
-  `026_event_room_timezone.sql`.
+  `031_events_period_index.sql`.
 - **Server UAT remote diperbarui 2026-10-27** (historis): CMS current dan APK
   current terpasang; health 200. Insiden password DB setelah `.env` tertimpa
   sudah diperbaiki dengan reset role + env baru, volume database dipertahankan.
@@ -82,6 +86,12 @@ metrik otomatis.
 - Setup admin terlindungi (`is_protected`, migrasi 021): delete `403
   PROTECTED_ACCOUNT`; UAT ADMIN-001 terverifikasi.
 - UAT lintas lantai dan multi-room; data kartu UAT.
+- Angka uji 2026-11-23 (commit `fea8925`, checkout build
+  `/home/goodmeow/build/app_booking`): client **102/102**, unit server
+  **98/98**; `build:client` dan `build:server:check` lulus, lint 0 error
+  (warning tersisa). Regresi dan parity **belum dijalankan ulang** pada rilis
+  ini (suite destruktif, butuh persetujuan); angka 105/105 dan 8/8 di bawah
+  tetap dari 2026-10-30.
 - Angka uji akhir 2026-10-30 di checkout build `/home/goodmeow/build/app_booking`
   (tag `v3.13.0`): unit server **85/85**, unit kiosk **21/21**, client
   **99/99**, regresi **105/105** (0 skip), parity prepare **2/2**, parity
@@ -109,7 +119,7 @@ metrik otomatis.
   `/apk/kiosk-release.apk` 200 (port 8082).
 - [x] Setup admin + impor user bersih di DB UAT; akun meeting room dibuat.
 - [x] Tablet dipairing ke server UAT, footer `v1.4.4 (25) · CMS 3.12.0`
-  (historis; sekarang `v1.4.5 (26) · CMS 3.13.0`).
+  (historis; sekarang `v1.5.2 (29) · CMS 3.15.17`).
 - [x] Akses pintu end-to-end: APK → `/api` validasi kartu 200 → CH340 relay
   di tablet → klik relay fisik.
 - [x] Akses per peran: `super_admin` dari `/setup`, matrix menu per peran,
@@ -133,6 +143,10 @@ metrik otomatis.
   UAT live di commit yang sama, app/web/db sehat (2026-10-30).
 - [x] Verifikasi final 2026-10-30: client 99/99, server unit 85/85, regresi
   105/105 (0 skip), parity 8/8, build client/server lulus.
+- [x] Rilis **3.15.17 (Ver 3 Rev 33)** — UX High + Medium (laporan, kalender,
+  menu, 401, drawer, editor, management) lulus verify (client 102/102, unit
+  98/98), dideploy ke UAT local + UAT live 2026-11-23, commit `fea8925`; APK
+  tetap 1.5.2 (29).
 
 ## Sisa pekerjaan kita
 
