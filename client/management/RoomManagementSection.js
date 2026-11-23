@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Alert, Button, Space, Table, Typography } from "antd";
 import { useTranslation } from "react-i18next";
 import ConfirmDialog from "../components/common/ConfirmDialog.js";
+import FeedbackSnackbar from "../components/common/FeedbackSnackbar.js";
 import PasswordDialog from "../components/common/PasswordDialog.js";
 import { ErrorState, LoadingState } from "../components/common/AsyncState.js";
 import { getApiError } from "../domain/api-error.js";
@@ -41,6 +42,8 @@ const RoomManagementSection = () => {
   const [form, setForm] = useState(emptyForm);
   const [error, setError] = useState("");
   const [deleteError, setDeleteError] = useState("");
+  const [feedback, setFeedback] = useState({ open: false, message: "", severity: "success" });
+  const showFeedback = (message, severity = "success") => setFeedback({ open: true, message, severity });
   const roomDetail = useGetRoomByIdQuery(selected?._id, { skip: dialog !== "edit" || !selected?._id });
 
   useEffect(() => {
@@ -107,6 +110,7 @@ const RoomManagementSection = () => {
         await updateRoom({ roomId: selected._id, ...updateBody }).unwrap();
       }
       close();
+      showFeedback(t("settings.saved"));
     } catch (reason) {
       setError(getApiError(reason, t("common:states.error")));
     }
@@ -121,6 +125,7 @@ const RoomManagementSection = () => {
     try {
       await changePassword({ userId: selected._id, newPassword, newPasswordConfirmation }).unwrap();
       close();
+      showFeedback(t("users.passwordChanged"));
     } catch (reason) {
       setError(getApiError(reason, t("common:states.error")));
     }
@@ -130,6 +135,7 @@ const RoomManagementSection = () => {
     try {
       await deleteRoom(selected._id).unwrap();
       close();
+      showFeedback(t("settings.saved"));
     } catch (reason) {
       setDeleteError(getApiError(reason, t("common:states.error")));
     }
@@ -182,7 +188,7 @@ const RoomManagementSection = () => {
         columns={columns}
         dataSource={rooms.data || []}
         loading={rooms.isFetching}
-        pagination={{ pageSize: 5, showSizeChanger: false }}
+        pagination={{ defaultPageSize: 10, showSizeChanger: true, pageSizeOptions: [10, 25, 50] }}
         scroll={{ x: 1000 }}
       />
 
@@ -213,10 +219,18 @@ const RoomManagementSection = () => {
       <ConfirmDialog
         open={dialog === "delete"}
         title={t("common:dialogs.confirmDelete")}
-        message={deleteError || t("rooms.deleteMessage", { name: selected?.name || "" })}
+        message={t("rooms.deleteMessage", { name: selected?.name || "" })}
+        error={deleteError}
         loading={deleteState.isLoading}
         onCancel={close}
         onConfirm={confirmDelete}
+      />
+
+      <FeedbackSnackbar
+        open={feedback.open}
+        message={feedback.message}
+        severity={feedback.severity}
+        onClose={() => setFeedback((current) => ({ ...current, open: false }))}
       />
     </section>
   );

@@ -1,5 +1,5 @@
-import React, { useMemo, useState } from "react";
-import { Alert, Button, Divider, Drawer, Space, Tag, Typography } from "antd";
+import React, { useEffect, useMemo, useState } from "react";
+import { Alert, Button, Divider, Drawer, Radio, Space, Tag, Typography } from "antd";
 import { useTranslation } from "react-i18next";
 import { calendarLocaleForLanguage } from "../i18n/languages.js";
 import { formatMeetingDateCue, formatMeetingTimeRange } from "../domain/calendar.js";
@@ -7,6 +7,15 @@ import { participantEmail, participantRoomId } from "../domain/events/event-cont
 import { getApiError } from "../domain/api-error.js";
 import { useDeleteEventByIdMutation, useGetEventDetailsQuery } from "../redux/services/events.js";
 import ConfirmDialog from "../components/common/ConfirmDialog.js";
+
+const safeDecode = (value) => {
+  if (!value) return "";
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return String(value);
+  }
+};
 
 const EventDetailsDrawer = ({ open, event, rooms = [], canMutate = false, onClose, onEdit }) => {
   const { t, i18n } = useTranslation(["calendar", "common"]);
@@ -16,7 +25,17 @@ const EventDetailsDrawer = ({ open, event, rooms = [], canMutate = false, onClos
   });
   const [removeEvent, removeState] = useDeleteEventByIdMutation();
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [cancelScope, setCancelScope] = useState("occurrence");
   const [error, setError] = useState("");
+  const isRecurring = Boolean(event?.series_id ?? event?.extendedProps?.series_id);
+  const decodedDescription = useMemo(
+    () => safeDecode(event?.description ?? event?.extendedProps?.description).trim(),
+    [event],
+  );
+
+  useEffect(() => {
+    setCancelScope("occurrence");
+  }, [event?.id, confirmOpen]);
 
   const roomName = useMemo(() => {
     if (!Array.isArray(participants)) return "";
@@ -39,7 +58,7 @@ const EventDetailsDrawer = ({ open, event, rooms = [], canMutate = false, onClos
   const confirmCancel = async () => {
     setError("");
     try {
-      await removeEvent({ eventId: event.id, scope: "occurrence" }).unwrap();
+      await removeEvent({ eventId: event.id, scope: isRecurring ? cancelScope : "occurrence" }).unwrap();
       setConfirmOpen(false);
       onClose();
     } catch (reason) {
@@ -77,6 +96,13 @@ const EventDetailsDrawer = ({ open, event, rooms = [], canMutate = false, onClos
       <Typography.Text strong>{t("calendar.detailAttendees")}</Typography.Text>
       <Typography.Paragraph type="secondary">{attendees.length ? attendees.join(", ") : "-"}</Typography.Paragraph>
 
+      {decodedDescription ? (
+        <div style={{ marginBottom: 16 }}>
+          <Typography.Text strong>{t("editor.description")}: </Typography.Text>
+          <Typography.Text style={{ whiteSpace: "pre-wrap" }}>{decodedDescription}</Typography.Text>
+        </div>
+      ) : null}
+
       {detailsError ? (
         <Alert type="warning" showIcon message={t("calendar.detailsLoadError")} style={{ marginBottom: 16 }} />
       ) : null}
@@ -94,7 +120,25 @@ const EventDetailsDrawer = ({ open, event, rooms = [], canMutate = false, onClos
       <ConfirmDialog
         open={confirmOpen}
         title={t("calendar.cancelTitle")}
-        message={t("calendar.cancelMessage")}
+        message={
+          isRecurring ? (
+            <span>
+              <span style={{ display: "block", marginBottom: 12 }}>{t("calendar.cancelMessage")}</span>
+              <Radio.Group
+                value={cancelScope}
+                onChange={(changeEvent) => setCancelScope(changeEvent.target.value)}
+                style={{ display: "flex", flexDirection: "column", gap: 8 }}
+                options={[
+                  { value: "occurrence", label: t("editor.scopeOccurrence") },
+                  { value: "following", label: t("editor.scopeFollowing") },
+                  { value: "series", label: t("editor.scopeSeries") },
+                ]}
+              />
+            </span>
+          ) : (
+            t("calendar.cancelMessage")
+          )
+        }
         loading={removeState.isLoading}
         onCancel={() => setConfirmOpen(false)}
         onConfirm={confirmCancel}

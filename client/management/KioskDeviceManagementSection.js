@@ -3,6 +3,7 @@ import { Alert, Button, Select, Space, Switch, Table, Tag, Typography } from "an
 import { DownloadOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
 import ConfirmDialog from "../components/common/ConfirmDialog.js";
+import FeedbackSnackbar from "../components/common/FeedbackSnackbar.js";
 import { ErrorState, LoadingState } from "../components/common/AsyncState.js";
 import { getApiError } from "../domain/api-error.js";
 import { localeForLanguage } from "../i18n/languages.js";
@@ -35,18 +36,26 @@ const KioskDeviceManagementSection = () => {
     refetch,
   } = useGetKioskDevicesQuery(undefined, { pollingInterval: 15000 });
   const [revokeDevice, { isLoading: isRevoking }] = useRevokeKioskDeviceMutation();
-  const [updateCapabilities, { isLoading: isUpdatingCapabilities }] = useUpdateKioskDeviceCapabilitiesMutation();
+  const [updateCapabilities] = useUpdateKioskDeviceCapabilitiesMutation();
   const [revokeTarget, setRevokeTarget] = useState(null);
   const [floorFilter, setFloorFilter] = useState("all");
   const [revokeError, setRevokeError] = useState("");
   const [capabilityError, setCapabilityError] = useState("");
+  const [updatingKey, setUpdatingKey] = useState("");
+  const [feedback, setFeedback] = useState({ open: false, message: "", severity: "success" });
+  const showFeedback = (message, severity = "success") => setFeedback({ open: true, message, severity });
 
   const toggleCapability = async (deviceId, capability, enabled) => {
     setCapabilityError("");
+    const switchKey = `${deviceId}:${capability}`;
+    setUpdatingKey(switchKey);
     try {
       await updateCapabilities({ deviceId, [capability]: enabled }).unwrap();
+      showFeedback(t("settings.saved"));
     } catch (error) {
       setCapabilityError(getApiError(error, t("devices.capabilityError")));
+    } finally {
+      setUpdatingKey((current) => (current === switchKey ? "" : current));
     }
   };
 
@@ -67,6 +76,7 @@ const KioskDeviceManagementSection = () => {
     try {
       await revokeDevice(revokeTarget.id).unwrap();
       setRevokeTarget(null);
+      showFeedback(t("settings.saved"));
     } catch (error) {
       setRevokeError(getApiError(error, t("devices.revokeError")));
     }
@@ -125,7 +135,8 @@ const KioskDeviceManagementSection = () => {
         <Switch
           size="small"
           checked={Boolean(row.ledEnabled)}
-          disabled={row.status !== "active" || isUpdatingCapabilities}
+          loading={updatingKey === `${row.id}:ledEnabled`}
+          disabled={row.status !== "active" || updatingKey === `${row.id}:ledEnabled`}
           aria-label={t("devices.ledAria", { name: row.name })}
           onChange={(checked) => void toggleCapability(row.id, "ledEnabled", checked)}
         />
@@ -139,7 +150,8 @@ const KioskDeviceManagementSection = () => {
         <Switch
           size="small"
           checked={Boolean(row.showSubject)}
-          disabled={row.status !== "active" || isUpdatingCapabilities}
+          loading={updatingKey === `${row.id}:showSubject`}
+          disabled={row.status !== "active" || updatingKey === `${row.id}:showSubject`}
           aria-label={t("devices.subjectAria", { name: row.name })}
           onChange={(checked) => void toggleCapability(row.id, "showSubject", checked)}
         />
@@ -153,7 +165,8 @@ const KioskDeviceManagementSection = () => {
         <Switch
           size="small"
           checked={Boolean(row.instantEnabled)}
-          disabled={row.status !== "active" || isUpdatingCapabilities}
+          loading={updatingKey === `${row.id}:instantEnabled`}
+          disabled={row.status !== "active" || updatingKey === `${row.id}:instantEnabled`}
           aria-label={t("devices.instantAria", { name: row.name })}
           onChange={(checked) => void toggleCapability(row.id, "instantEnabled", checked)}
         />
@@ -167,7 +180,8 @@ const KioskDeviceManagementSection = () => {
         <Switch
           size="small"
           checked={Boolean(row.scheduleEnabled)}
-          disabled={row.status !== "active" || isUpdatingCapabilities}
+          loading={updatingKey === `${row.id}:scheduleEnabled`}
+          disabled={row.status !== "active" || updatingKey === `${row.id}:scheduleEnabled`}
           aria-label={t("devices.scheduleAria", { name: row.name })}
           onChange={(checked) => void toggleCapability(row.id, "scheduleEnabled", checked)}
         />
@@ -262,7 +276,7 @@ const KioskDeviceManagementSection = () => {
           columns={columns}
           dataSource={visibleDevices}
           loading={isFetching}
-          pagination={{ pageSize: 5, showSizeChanger: false }}
+          pagination={{ defaultPageSize: 10, showSizeChanger: true, pageSizeOptions: [10, 25, 50] }}
           scroll={{ x: 1200 }}
         />
       ) : null}
@@ -270,10 +284,18 @@ const KioskDeviceManagementSection = () => {
       <ConfirmDialog
         open={Boolean(revokeTarget)}
         title={t("devices.revokeTitle")}
-        message={revokeError || t("devices.revokeMessage", { name: revokeTarget?.name || t("devices.device") })}
+        message={t("devices.revokeMessage", { name: revokeTarget?.name || t("devices.device") })}
+        error={revokeError}
         loading={isRevoking}
         onCancel={closeRevoke}
         onConfirm={confirmRevoke}
+      />
+
+      <FeedbackSnackbar
+        open={feedback.open}
+        message={feedback.message}
+        severity={feedback.severity}
+        onClose={() => setFeedback((current) => ({ ...current, open: false }))}
       />
     </section>
   );

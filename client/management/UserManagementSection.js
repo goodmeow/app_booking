@@ -413,7 +413,8 @@ const UserManagementSection = () => {
       <ConfirmDialog
         open={Boolean(deleteUserTarget)}
         title={t("users.deleteTitle")}
-        message={deleteError || t("users.deleteMessage", { name: deleteUserTarget?.name || "" })}
+        message={t("users.deleteMessage", { name: deleteUserTarget?.name || "" })}
+        error={deleteError}
         loading={isDeleting}
         onCancel={closeDeleteDialog}
         onConfirm={confirmDelete}

@@ -7,6 +7,7 @@ import { authenticate, signin } from "./auth-helper.js";
 import { useGetBrandingQuery, useGetPublicSettingsQuery } from "../redux/services/settings.js";
 import { brandHasAssets, brandShowsName, signinLogoSource } from "../core/brand-assets.js";
 import { useThemeMode } from "../theme-mode.js";
+import LanguageSwitcher from "../components/common/LanguageSwitcher.js";
 
 const HELPDESK_EMAIL = "helpdesk@integrasolution.id";
 
@@ -80,6 +81,7 @@ const Signin = () => {
           marginBottom: 12,
         }}
       >
+        <LanguageSwitcher size="small" />
         <Button
           type="text"
           icon={mode === "dark" ? <SunOutlined /> : <MoonOutlined />}

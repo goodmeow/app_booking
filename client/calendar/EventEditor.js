@@ -264,7 +264,40 @@ const EventEditor = ({
 
   // Setter for direct values (for example a TimePicker result such as the string "HH:mm").
   const changeValue = (name) => (value) => {
-    setDraft((current) => ({ ...current, [name]: value }));
+    setDraft((current) => {
+      const next = { ...current, [name]: value };
+      if (name === "startDate" && value) {
+        if (!current.endDate || current.endDate < value || current.endDate === current.startDate) {
+          next.endDate = value;
+        } else if (current.startDate) {
+          const prevStart = dayjs(current.startDate);
+          const prevEnd = dayjs(current.endDate);
+          const nextStart = dayjs(value);
+          if (prevStart.isValid() && prevEnd.isValid() && nextStart.isValid()) {
+            const daySpan = Math.max(0, prevEnd.diff(prevStart, "day"));
+            next.endDate = nextStart.add(daySpan, "day").format("YYYY-MM-DD");
+          }
+        }
+      }
+      if (name === "startTime" && value) {
+        if (current.startDate === current.endDate && (!current.endTime || current.endTime <= value)) {
+          const prevStart = dayjs(`2000-01-01T${current.startTime || "00:00"}`);
+          const prevEnd = dayjs(`2000-01-01T${current.endTime || "00:00"}`);
+          const isAllDayDefault = current.startTime === "00:00" && current.endTime === "23:59";
+          const prevDurationMs =
+            !isAllDayDefault && prevStart.isValid() && prevEnd.isValid() && prevEnd.valueOf() > prevStart.valueOf()
+              ? prevEnd.valueOf() - prevStart.valueOf()
+              : 60 * 60 * 1000;
+          const nextStart = dayjs(`2000-01-01T${value}`);
+          if (nextStart.isValid()) {
+            const shifted = nextStart.add(prevDurationMs, "millisecond");
+            const endOfDay = dayjs("2000-01-01T23:59");
+            next.endTime = (shifted.isAfter(endOfDay) ? endOfDay : shifted).format("HH:mm");
+          }
+        }
+      }
+      return next;
+    });
     setError("");
     setGuidance("");
   };
@@ -572,7 +605,7 @@ const EventEditor = ({
                   }}
                 />
 
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 16 }}>
                   <EditorField label={t("editor.startDate")} required>
                     <DatePicker
                       value={draft.startDate ? dayjs(draft.startDate) : null}
@@ -594,7 +627,7 @@ const EventEditor = ({
                   </EditorField>
                 </div>
 
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 16 }}>
                   <EditorField label={t("editor.endDate")} required>
                     {!(!editing && draft.bookingKind === "recurring") ? (
                       <DatePicker
@@ -620,7 +653,14 @@ const EventEditor = ({
                   </EditorField>
                 </div>
 
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, alignItems: "start" }}>
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
+                    gap: 16,
+                    alignItems: "start",
+                  }}
+                >
                   {!editing ? (
                     <EditorField label={t("editor.bookingKind")} help={t("editor.bookingKindHelp")} required>
                       <Select
@@ -645,7 +685,9 @@ const EventEditor = ({
                     <Typography.Title level={5} style={{ marginTop: 0 }}>
                       {t("editor.recurrenceTitle")}
                     </Typography.Title>
-                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 16 }}>
+                    <div
+                      style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 16 }}
+                    >
                       <EditorField label={t("editor.recurrenceCadence")} required>
                         <Select
                           value={draft.recurrence.cadence}
@@ -714,7 +756,14 @@ const EventEditor = ({
                           />
                         </EditorField>
                         {draft.recurrence.monthlyPattern === "weekday" ? (
-                          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, marginTop: 12 }}>
+                          <div
+                            style={{
+                              display: "grid",
+                              gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
+                              gap: 16,
+                              marginTop: 12,
+                            }}
+                          >
                             <EditorField label={t("editor.monthWeekLabel")} required>
                               <Select
                                 value={draft.recurrence.monthWeekIndex}

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Alert, Card, Tabs, Typography } from "antd";
 import { useTranslation } from "react-i18next";
-import { useLocation } from "react-router-dom";
+import { useHistory, useLocation } from "react-router-dom";
 import RoomManagementSection from "./RoomManagementSection.js";
 import UserManagementSection from "./UserManagementSection.js";
 import KioskDeviceManagementSection from "./KioskDeviceManagementSection.js";
@@ -12,6 +12,7 @@ import { useMenuAccess } from "../auth/use-menu-access.js";
 
 const AppManagement = () => {
   const { t } = useTranslation("management");
+  const history = useHistory();
   const location = useLocation();
   const requestedSection = new URLSearchParams(location.search).get("section");
   const [section, setSection] = useState(requestedSection || "users");
@@ -26,8 +27,19 @@ const AppManagement = () => {
   const sections = allSections.filter((item) => !item.menu || can(item.menu));
   const visibleValues = sections.map((item) => item.value).join(",");
   useEffect(() => {
+    if (requestedSection && sections.some((item) => item.value === requestedSection)) {
+      setSection(requestedSection);
+    }
+  }, [requestedSection, visibleValues]);
+  useEffect(() => {
     if (!sections.some((item) => item.value === section)) setSection(sections[0]?.value || "");
   }, [section, visibleValues]);
+  const handleTabChange = (nextKey) => {
+    setSection(nextKey);
+    const params = new URLSearchParams(location.search);
+    params.set("section", nextKey);
+    history.replace({ pathname: location.pathname, search: `?${params.toString()}` });
+  };
   const active = sections.find((item) => item.value === section) || sections[0];
 
   if (isLoading) {
@@ -54,7 +66,7 @@ const AppManagement = () => {
       <Card size="small" styles={{ body: { padding: 0 } }}>
         <Tabs
           activeKey={active.value}
-          onChange={setSection}
+          onChange={handleTabChange}
           items={sections.map(({ value, label, content }) => ({
             key: value,
             label,

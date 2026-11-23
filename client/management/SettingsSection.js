@@ -172,7 +172,7 @@ const SettingsSection = () => {
                 />
               </Form.Item>
 
-              <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr 1fr", gap: 16 }}>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 16 }}>
                 <Form.Item
                   label={t("settings.backupPath")}
                   help={t("settings.backupPathHelp")}

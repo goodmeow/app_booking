@@ -1,8 +1,8 @@
 import React from "react";
-import { Button, Modal } from "antd";
+import { Alert, Button, Modal } from "antd";
 import { useTranslation } from "react-i18next";
 
-const ConfirmDialog = ({ open, title, message, loading = false, onCancel, onConfirm }) => {
+const ConfirmDialog = ({ open, title, message, error = "", loading = false, onCancel, onConfirm }) => {
   const { t } = useTranslation("common");
 
   return (
@@ -22,7 +22,8 @@ const ConfirmDialog = ({ open, title, message, loading = false, onCancel, onConf
         </Button>,
       ]}
     >
-      <p style={{ margin: 0 }}>{message}</p>
+      {error ? <Alert type="error" showIcon message={error} style={{ marginBottom: 12 }} /> : null}
+      <div style={{ margin: 0 }}>{message}</div>
     </Modal>
   );
 };

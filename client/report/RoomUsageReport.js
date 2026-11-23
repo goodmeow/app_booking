@@ -8,6 +8,7 @@ import { currentMonthRange, formatDateDDMMMYYYY, formatDateYYYYMMDD, isValidDate
 import {
   buildRoomUsageWorkbook,
   formatReportMeetingDate,
+  formatReportUsage,
   reportMeetingsFor,
   safeReportDescription,
   safeReportText,
@@ -76,7 +77,7 @@ const RoomUsageReport = () => {
       dataIndex: "total_pemakaian",
       key: "total_pemakaian",
       align: "right",
-      render: safeReportText,
+      render: formatReportUsage,
     },
   ];
 
@@ -142,7 +143,7 @@ const RoomUsageReport = () => {
               columns={columns}
               dataSource={rooms}
               pagination={false}
-              scroll={{ y: 550 }}
+              scroll={{ x: "max-content", y: 550 }}
               expandable={{
                 expandedRowRender: (room) => {
                   const meetings = reportMeetingsFor(room);
@@ -154,6 +155,7 @@ const RoomUsageReport = () => {
                       columns={meetingColumns}
                       dataSource={meetings}
                       pagination={false}
+                      scroll={{ x: "max-content" }}
                     />
                   );
                 },

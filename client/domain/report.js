@@ -30,6 +30,26 @@ export const sanitizeWorkbookFilename = (value) => {
 
 export const safeReportText = (value) => (value === null || value === undefined || value === "" ? "-" : String(value));
 
+export const formatReportUsage = (value) => {
+  if (value === null || value === undefined || value === "") return "-";
+  if (typeof value === "object") {
+    const days = Number(value.days || 0);
+    const hours = Number(value.hours || 0);
+    const minutes = Number(value.minutes || 0);
+    const seconds = Math.floor(Number(value.seconds || 0));
+    const hasTimeParts = "days" in value || "hours" in value || "minutes" in value || "seconds" in value;
+    if (!hasTimeParts) return safeReportText(value);
+    const timePart = `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+    if (days > 0) {
+      return `${days} ${days === 1 ? "day" : "days"} ${timePart}`;
+    }
+    return timePart;
+  }
+  return String(value)
+    .trim()
+    .replace(/(\d{2}:\d{2}:\d{2})\.\d+/, "$1");
+};
+
 export const safeReportDescription = (value) => {
   const description = safeReportText(value);
   if (description === "-") return description;
@@ -60,7 +80,7 @@ export const roomUsageExportRows = (rooms = [], language) => {
   rooms.forEach((room) => {
     const meetings = reportMeetingsFor(room);
     rows.push(
-      [safeReportText(room?.room_name), safeReportText(room?.room_mail), safeReportText(room?.total_pemakaian)],
+      [safeReportText(room?.room_name), safeReportText(room?.room_mail), formatReportUsage(room?.total_pemakaian)],
       [null, t("workbook.history")],
       meetings.length
         ? [null, t("subject"), t("organizer"), t("description"), t("meetingStart"), t("meetingEnd")]

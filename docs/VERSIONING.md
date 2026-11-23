@@ -25,10 +25,12 @@ Alur default setiap bump versi (wajib, bukan opsional):
    tes client, dan tes unit server.
 3. Naikkan versi, lalu tambah baris riwayat di bawah.
 
-## Posisi saat ini (Ver 3 Rev 32)
+## Posisi saat ini (Ver 3 Rev 33)
 
-- CMS + API: **Ver 3 Rev 32**, `package.json` `3.15.16`, ditampilkan di footer
-  semua halaman CMS (dari package.json). Rev 32 membatasi tumpukan event di
+- CMS + API: **Ver 3 Rev 33**, `package.json` `3.15.17`, ditampilkan di footer
+  semua halaman CMS (dari package.json). Rev 33 menyelesaikan perbaikan UX High
+  + Medium di seluruh halaman CMS (laporan, header, kalender, dan manajemen).
+  Rev 32 membatasi tumpukan event di
   kalender mingguan. Rev 26 menata tombol aksi Pengaturan Global
   dan menampilkan nomor kartu penuh di log audit. Rev 24 menghapus mock logo bawaan di halaman Branding. Rev 23 menambah favicon huruf awal saat aset favicon kosong. Rev 22 melengkapi aturan aset di halaman login (tampilkan
   yang ada, lockup resmi hanya bila kosong). Rev 21 memakai lockup
@@ -37,10 +39,10 @@ Alur default setiap bump versi (wajib, bukan opsional):
   transaksi, pelaku pada audit kartu, CSP, indeks rentang jadwal, hapus kode
   mati). Rev 16 di dalamnya: rilis booking no-show yang transaksional, 28
   fungsi PL/pgSQL legacy dihapus, `/apk/index.html` membaca `latest.json`, dan
-  APK RustDesk dihapus. Detail di riwayat 2026-11-05.
+  APK RustDesk dihapus. Detail di riwayat 2026-11-23.
 - APK kiosk: **tidak berubah di Rev 16/17** — tetap `versionName 1.5.0 /
   versionCode 27`, tidak perlu rebuild atau tebar ulang. Footer kios menampilkan
-  versi APK + **versi CMS** (`v1.5.0 (27) · CMS 3.15.16`). Build membawa pill `TERSEDIA` 44 px, copy
+  versi APK + **versi CMS** (`v1.5.0 (27) · CMS 3.15.17`). Build membawa pill `TERSEDIA` 44 px, copy
   netral **Siap digunakan / Belum ada jadwal berikutnya**, dan context kiosk
   yang aman. Kiosk memeriksa `/apk/latest.json` tiap 6 jam; bila ada versi
   lebih baru, operator menekan tombol Update, APK diunduh, SHA-256 dan
@@ -53,6 +55,13 @@ Alur default setiap bump versi (wajib, bukan opsional):
   **Cek update**; bila manifest lebih baru, tombol berubah menjadi kuning
   **Perbarui**. Di sampingnya ada tombol **Tentang** yang membuka versi
   aplikasi, versi CMS, dan lisensi pustaka APK.
+- APK kiosk **saat ini `1.5.2 (29)`**, ditebar ke UAT 2026-11-11 (SHA-256 di
+  riwayat Rev 32); footer tablet menampilkan `v1.5.2 (29)` + versi CMS yang
+  disajikan server. Bullet di atas menggambarkan keadaan Rev 16/17
+  (`1.5.0 / 27`). Repo kioskapp juga memuat patch review `b5f2f56`
+  (2026-11-23) yang **belum dipaketkan dan belum ditebar**; versi kiosk tidak
+  berubah. Rilis face berikutnya tetap **`1.6.1 (30)`**. Detail di riwayat
+  Rev 33.
 - Ver 3 Rev 15 mencakup toggle aksi per tablet, buka pintu hanya untuk kartu
   meeting aktif/kartu master, dan toast hasil aksi di panel kanan. Ver 3 Rev 14 mencakup revamp UI Ant Design 5, proteksi super admin, validasi API, dan hardening storage/kiosk. Ver 3 Rev 13 mencakup matrix menu per role, `super_admin` dari akun setup,
   multi-lantai (`tbl_users.floors`), akses resepsionis per lantai, audit log,
@@ -84,7 +93,55 @@ Alur default setiap bump versi (wajib, bukan opsional):
 
 ## Riwayat
 
-### Ver 3 Rev 32 - 2026-11-05 (rilis saat ini)
+### Ver 3 Rev 33 - 2026-11-23 (rilis saat ini)
+- Format durasi laporan tanpa pecahan mikrodetik (`formatReportUsage`) + scroll
+  horizontal tabel.
+- Tombol navigasi **Calendar / Jadwal** di topbar desktop dan pemilih bahasa
+  (`LanguageSwitcher`) di header & halaman sign-in.
+- Auto-signout ke `/signin` saat sesi kedaluwarsa (`HTTP 401`).
+- Deskripsi rapat dan pemilih scope pembatalan rapat berulang (`occurrence` /
+  `following` / `series`) di `EventDetailsDrawer`.
+- Auto-shift tanggal/jam selesai saat tanggal/jam mulai dimajukan serta grid
+  responsif di `EventEditor`.
+- Sinkronisasi query `?section=` di tab Management, toast feedback & pagination
+  `10/25/50` di tab Rooms & Devices, isolasi loading switch kapabilitas per
+  perangkat, dan prop `error` terpisah di `ConfirmDialog`.
+- `package.json` `3.15.17`; APK tetap `1.5.2 (29)`.
+- Verifikasi: `npm run verify` hijau (`test:client` 102/102, `test:server:unit`
+  98/98, `build:client` & `build:server:check` lulus).
+- **Patch kioskapp `b5f2f56` (2026-11-23, belum ditebar)** menutup enam temuan
+  review kode tablet: (1) string native yang hilang dilengkapi —
+  `kios_started_early_no_time` masuk `KIOSK_STRING_KEYS`, `kios_busy_connecting`
+  dan `kios_setup_version` ditambahkan di `values/` + `values-en/`, dan
+  `checkin_window_gone` yang tidak pernah ada diganti `checkin_closed`, sehingga
+  `t()` tidak lagi menampilkan key mentah; (2) `src/api/kiosk-client.ts` memakai
+  refresh token **single-flight**: 401 bersamaan berbagi satu
+  `POST /api/kiosk/refresh` karena server merotasi refresh token di setiap
+  panggilan (POST kedua dengan token lama akan gagal); (3)
+  `__tests__/hardware.test.ts` diperbaiki (`resetModules` + `require`, bukan
+  `jest.requireActual`) dan `__tests__/kioskClient.test.ts` baru menguji
+  single-flight; (4) `KioskSetup` memakai `t("setup_version")`, bukan kalimat
+  Indonesia hardcoded; (5) `.eslintrc.js`, `.prettierrc.js`, dan template
+  `__tests__/App.test.tsx` dihapus, `tests/` dikecualikan dari Jest; (6)
+  `tools/apk.sh` `am_sync` menyalin `tests/`, `__tests__/`, `tools/`, `docs/`,
+  dan config Jest/TS/ESLint/Prettier ke build copy.
+- Versi kioskapp **tetap `1.5.2 (29)`** dan `package.json` app_booking tetap
+  `3.15.17`: tidak ada Rev baru karena patch ini belum dikirim ke pemakai.
+  **APK tidak dirakit dan tidak ditebar**; tidak ada `assembleRelease`, hanya
+  `./gradlew assembleDebug` untuk memverifikasi Java + resource Android.
+- Verifikasi di build copy `/home/goodmeow/build/KioskApp` (2026-11-23):
+  `npm run typecheck` bersih, `npm run test:unit` 21/21, `npm run lint` bersih,
+  `npx jest` 4 suite / 8 test lulus, `./gradlew assembleDebug` BUILD SUCCESSFUL
+  (Java + resource Android; tanpa release APK). Empat pemeriksaan pertama
+  dijalankan ulang saat pencatatan; `assembleDebug` dari sesi review (artefak
+  `app-debug.apk` 2026-11-23 08:54).
+- Rekomendasi paket berikutnya: gabungkan patch ini ke rilis face
+  **`1.6.1 (30)`**. Alternatif `1.5.3` (maintenance) tetap menuntut
+  `versionCode` 30 karena 29 tidak boleh dipakai ulang, dan membuat face 1.6.1
+  naik ke 31 — pakai hanya bila patch ini harus ditebar mendesak sebelum face
+  1.6.1 siap.
+
+### Ver 3 Rev 32 - 2026-11-05 (rilis sebelumnya)
 - **Kalender mingguan tidak lagi pecah jadi strip tipis**: `eventMaxStack={3}`
   membatasi tiga event per tumpukan, sisanya masuk tautan `+N` bawaan
   FullCalendar. Sebelumnya enam meeting pada jam yang sama menjadi enam kolom

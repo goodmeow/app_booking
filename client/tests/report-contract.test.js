@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   buildRoomUsageWorkbook,
+  formatReportUsage,
   roomUsageExportRows,
   sanitizeWorkbookFilename,
   sanitizeWorksheetName,
@@ -69,4 +70,15 @@ test("sanitizes translator-controlled Excel names", () => {
   assert.equal(sanitizeWorksheetName("x".repeat(40)).length, 31);
   assert.equal(sanitizeWorkbookFilename("Bad:/name.XLSX.xlsx"), "Badname.xlsx");
   assert.equal(sanitizeWorkbookFilename("   "), "report.xlsx");
+});
+
+test("formats report usage durations without sub-second decimals", () => {
+  assert.equal(formatReportUsage("01:00:36.099721"), "01:00:36");
+  assert.equal(formatReportUsage("1 day"), "1 day");
+  assert.equal(formatReportUsage("1 day 02:03:04.555"), "1 day 02:03:04");
+  assert.equal(formatReportUsage("00:00:00"), "00:00:00");
+  assert.equal(formatReportUsage({ hours: 1, minutes: 0, seconds: 36.099 }), "01:00:36");
+  assert.equal(formatReportUsage({ days: 1, hours: 2, minutes: 3, seconds: 4 }), "1 day 02:03:04");
+  assert.equal(formatReportUsage(null), "-");
+  assert.equal(formatReportUsage(""), "-");
 });

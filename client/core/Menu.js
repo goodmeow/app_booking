@@ -9,6 +9,7 @@ import { useDetailUserQuery } from "../redux/services/users.js";
 import { useGetBrandingQuery, useGetPublicSettingsQuery } from "../redux/services/settings.js";
 import { useMenuAccess } from "../auth/use-menu-access.js";
 import { brandShowsName } from "./brand-assets.js";
+import LanguageSwitcher from "../components/common/LanguageSwitcher.js";
 
 const { Header } = Layout;
 
@@ -94,13 +95,14 @@ const Menu = () => {
   const handleSignout = () => signout(() => history.push("/"));
   const profileItem = session ? { to: `/user/${session.user._id}`, label: t("nav.myProfile") } : null;
   const navItems = [
+    ...(session && can("calendar") ? [{ to: "/", label: t("nav.calendar") }] : []),
     ...(canManage ? [{ to: "/app-management", label: t("nav.management") }] : []),
     ...(can("report") ? [{ to: "/report", label: t("nav.report") }] : []),
     ...(!session && signupEnabled ? [{ to: "/signup", label: t("nav.signUp") }] : []),
     ...(!session ? [{ to: "/signin", label: t("nav.signIn") }] : []),
   ];
-  const primaryItems = navItems.filter(({ to }) => to === "/app-management" || to === "/report");
-  const secondaryItems = navItems.filter(({ to }) => to !== "/app-management" && to !== "/report");
+  const primaryItems = navItems.filter(({ to }) => to === "/" || to === "/app-management" || to === "/report");
+  const secondaryItems = navItems.filter(({ to }) => to !== "/" && to !== "/app-management" && to !== "/report");
   const accountMenu = {
     items: [
       { key: "profile", icon: <UserOutlined />, label: t("nav.myProfile") },
@@ -144,6 +146,7 @@ const Menu = () => {
                   {label}
                 </MenuLink>
               ))}
+              <LanguageSwitcher size="small" />
               <Button
                 type="text"
                 icon={themeMode === "dark" ? <SunOutlined /> : <MoonOutlined />}
@@ -219,13 +222,7 @@ const Menu = () => {
           {session ? (
             <Typography.Text type="secondary">{t("nav.welcome", { name: displayName })}</Typography.Text>
           ) : null}
-          {can("calendar") ? (
-            <Link to="/" onClick={closeDrawer}>
-              <Button block type={location.pathname === "/" ? "primary" : "text"}>
-                {t("nav.calendar")}
-              </Button>
-            </Link>
-          ) : null}
+          <LanguageSwitcher size="small" />
           {profileItem ? (
             <Link to={profileItem.to} onClick={closeDrawer}>
               <Button block type={location.pathname === profileItem.to ? "primary" : "text"}>

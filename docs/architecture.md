@@ -1,9 +1,9 @@
 # Arsitektur RoomBooking (app_booking)
 
 Dokumen ini menjelaskan komponen, alur request, dan batas kepercayaan **master
-branch** per 2026-11-13.
+branch** per 2026-11-23.
 
-- CMS/API: `3.15.16` (Ver 3 Rev 32)
+- CMS/API: `3.15.17` (Ver 3 Rev 33)
 - APK kiosk: `1.5.2 (29)` — repo terpisah `kioskapp`, lihat
   [`kioskapp/docs/ARCHITECTURE.md`](../../kioskapp/docs/ARCHITECTURE.md)
 - Face unlock: ada di branch/repo terpisah (`app_faceunlock-service`), **tidak**
