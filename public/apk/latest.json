@@ -1,8 +1,8 @@
 {
-  "versionCode": 29,
-  "versionName": "1.5.2",
+  "versionCode": 30,
+  "versionName": "1.5.3",
   "url": "/apk/kiosk-release.apk",
-  "sha256": "7de03884aa68a03bff4e52b198b5b9fe635ab74ffad6e982d6875bebf1f3ef77",
+  "sha256": "b58c79e3509d6d786214a85f34cf5a4cb41b2baefa84fa37c276217ffa139b59",
   "mandatory": false,
-  "notes": "Tablet tidak lagi OFFLINE karena gangguan jaringan sebentar: status terakhir dipertahankan, retry 5 detik, dan request dibatasi 10 detik."
+  "notes": "Perbaikan UX kiosk: kontras overlay, guard ubah ruangan & selesai, timeout prompt kartu NFC, fallback string lengkap, dan kontrol LED."
 }
