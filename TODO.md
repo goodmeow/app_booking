@@ -47,8 +47,10 @@ Phase 10A software complete: a provisioned tablet is cryptographically bound to 
 - [x] Replace mobile navbar overflow with a drawer and simplify admin navigation.
 - [x] Rework admin tables for mobile; hide technical IDs and use Users/Rooms/Access Cards tabs.
 - [ ] Run usability tests with five first-time users covering create, edit, and cancel workflows.
-  **Sedang berjalan** sejak Senin 2026-11-02 di UAT live `10.10.42.8:8082`
-  (masih versi 3.14.0). Jangan reset DB/re-pair tablet sampai sesi ini selesai.
+  **Sedang berjalan** sejak Senin 2026-11-02 di UAT live `<uat-host>:8082`
+  (masih versi 3.14.0, server UAT live baru diperbarui ke 3.15.17 pada
+  2026-11-23, commit `fea8925`). Jangan reset DB/re-pair tablet sampai sesi ini
+  selesai.
 
 ## Phase 12 — Hardware (NFC, akses pintu, LED)
 
@@ -180,6 +182,10 @@ Hasil sesi hari ini (kioskapp + CMS). Detail di
 - [ ] UAT formal / training pengguna (pemilik produk). **Sedang berjalan di
   UAT live sejak Senin 2026-11-02**; catat temuan pemakai sebelum go-live.
 - [ ] Go-live produksi + tag rilis. **Target jadwal: Desember 2026.**
+  Kiosk: patch review `b5f2f56` (2026-11-23) sudah terverifikasi (typecheck,
+  unit 21/21, lint, Jest 4 suite/8 test, `assembleDebug`) tetapi belum
+  dipaketkan/ditebar; versi tetap 1.5.2 (29). Paketkan pada rilis face
+  berikutnya **1.6.1 (30)**; `versionCode` 29 tidak boleh dipakai lagi.
 - [x] Opsional: NFC 7-byte, autostart/kiosk lock; 16 kartu placeholder RMH
   ditunda.
 
@@ -221,11 +227,11 @@ Pekerjaan gelombang Ver 3 Rev 16-17. Detail keputusan di
   `auto-release` lebih banyak daripada perubahan manual di layar.
   Urutan upgrade: cursor pagination (`created_at, _id`; index sudah ada) dulu,
   baru filter aksi di UI. Jangan memisahkan tabel/halaman audit.
-- [ ] Tag `v3.15.1` setelah commit, lalu deploy ke live `10.10.42.8`.
-  Live masih `3.14.0` (dan halaman `/apk` di sana masih memuat tombol
-  RustDesk), sedangkan pengujian pemakai sedang berjalan di server itu.
-  **Koordinasikan jendela deploy dulu**; perubahan 3.15.1 tidak mengubah data,
-  jadi aman untuk data uji, tetapi restart app memutus sesi tablet sebentar.
+- [ ] Tag rilis untuk commit `fea8925`. UAT live sudah dideploy ulang ke
+  **3.15.17** (Ver 3 Rev 33) pada 2026-11-23; setelah deploy, cek ulang halaman
+  `/apk` di sana (tombol RustDesk harus sudah tidak ada). Restart app memutus
+  sesi tablet sebentar, jadi **koordinasikan jendela deploy** untuk restart
+  berikutnya.
 - [ ] Rewrite history `.git` (395 MB, mayoritas blob APK lama). Destruktif;
   butuh persetujuan eksplisit dan `security-sanitizer`.
 - [x] `npm run format:check` **dijadikan bagian alur default** 2026-11-05:
@@ -240,3 +246,12 @@ Pekerjaan gelombang Ver 3 Rev 16-17. Detail keputusan di
 - [x] Regression suite penuh (destruktif: reset DB + pairing) belum dijalankan
   hari ini; perlu persetujuan sebelum dijadwalkan. Status 2026-11-05: item
   digabung ke baris 327 (satu-satunya item regression yang tersisa).
+
+## Rilis 3.15.17 (Ver 3 Rev 33) — 2026-11-23
+
+- [x] CMS **3.15.17 (Ver 3 Rev 33)** — UX High + Medium (laporan, kalender,
+  menu, 401, drawer, editor, management) lulus verify (client 102/102, unit
+  98/98) dan sudah dideploy ke UAT local + UAT live 2026-11-23, commit
+  `fea8925`. Migrasi tidak berubah: `031_events_period_index.sql`. APK kiosk
+  tetap 1.5.2 (29) — tidak ada paket baru pada rilis ini. Suite regresi/parity
+  belum dijalankan ulang (angka 105/105 dan 8/8 masih dari 2026-10-30).
