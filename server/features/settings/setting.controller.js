@@ -1,6 +1,6 @@
 import { badRequest, HttpError, notFound } from "../../lib/http-error.js";
 import { deleteCard, getSettings, insertCard, listCards, updateCard, updateSettings } from "./setting.repository.js";
-import { runBackup } from "./backup.service.js";
+import { runBackup, safeDirectory } from "./backup.service.js";
 import { withTransaction } from "../../db/pool.js";
 import { isSuperAdminRole } from "../../lib/roles.js";
 import { roleAllowsMenu } from "../access/menu-access.repository.js";
@@ -108,13 +108,13 @@ export const update = run(async (req, res) => {
   if (!Number.isInteger(retention) || retention < 1 || retention > 365) {
     throw badRequest("INVALID_SETTINGS", "backup_retention_days must be 1-365");
   }
-  if (!String(req.body.backup_path || "").startsWith("/")) {
-    throw badRequest("INVALID_SETTINGS", "backup_path must be absolute");
-  }
+  const backupPath = safeDirectory(req.body.backup_path);
   await withTransaction(async (client) => {
     const execute = (text, values) => client.query(text, values);
     const before = await getSettings(execute);
-    if (!(await updateSettings(settingsId, req.body, execute))) throw notFound("Settings not found");
+    if (!(await updateSettings(settingsId, { ...req.body, backup_path: backupPath }, execute))) {
+      throw notFound("Settings not found");
+    }
     const after = await getSettings(execute);
     const changed = changedValues(settingsAuditValues(before), settingsAuditValues(after));
     if (changed) {

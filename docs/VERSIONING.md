@@ -25,10 +25,12 @@ Alur default setiap bump versi (wajib, bukan opsional):
    tes client, dan tes unit server.
 3. Naikkan versi, lalu tambah baris riwayat di bawah.
 
-## Posisi saat ini (Ver 3 Rev 33)
+## Posisi saat ini (Ver 3 Rev 34)
 
-- CMS + API: **Ver 3 Rev 33**, `package.json` `3.15.17`, ditampilkan di footer
-  semua halaman CMS (dari package.json). Rev 33 menyelesaikan perbaikan UX High
+- CMS + API: **Ver 3 Rev 34**, `package.json` `3.15.18`, ditampilkan di footer
+  semua halaman CMS (dari package.json). Rev 34 menutup 19 temuan audit
+  keamanan di seluruh modul auth, kiosk, users, events, rooms, settings,
+  socket, config, dan deploy (systemd/nginx/provisioning). Rev 33 menyelesaikan perbaikan UX High
   + Medium di seluruh halaman CMS (laporan, header, kalender, dan manajemen).
   Rev 32 membatasi tumpukan event di
   kalender mingguan. Rev 26 menata tombol aksi Pengaturan Global
@@ -93,7 +95,16 @@ Alur default setiap bump versi (wajib, bukan opsional):
 
 ## Riwayat
 
-### Ver 3 Rev 33 - 2026-11-23 (rilis saat ini)
+### Ver 3 Rev 34 - 2026-11-27 (rilis saat ini)
+- Remediasi 19 temuan audit keamanan lintas modul (`auth`, `kiosk`, `users`,
+  `events`, `rooms`, `settings`, `socket`, `config`, dan `deploy`), termasuk
+  4 suite unit test keamanan baru di `server/tests/unit/`.
+- `package.json` `3.15.18`; APK tetap `1.5.2 (29)`.
+- Verifikasi: `npm run format:check`, `npm run lint`, `npm run test:client`,
+  `npm run test:server:unit` (117/117), `npm run build:client`, dan
+  `npm run build:server:check` lulus.
+
+### Ver 3 Rev 33 - 2026-11-23
 - Format durasi laporan tanpa pecahan mikrodetik (`formatReportUsage`) + scroll
   horizontal tabel.
 - Tombol navigasi **Calendar / Jadwal** di topbar desktop dan pemilih bahasa

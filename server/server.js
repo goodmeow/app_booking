@@ -43,9 +43,15 @@ app.use((err, req, res, next) => {
   });
 });
 
-server.listen(port, () => {
+const onStarted = () => {
   log("info", "server_started", { operation: "server" });
-});
+};
+
+if (config.host) {
+  server.listen(port, config.host, onStarted);
+} else {
+  server.listen(port, onStarted);
+}
 
 // Release rooms of meetings that were not checked in by the late limit.
 const releaseAbandonedTimer = setInterval(async () => {

@@ -21,7 +21,6 @@ import {
   findEmployeeByCard,
   findKioskEventActionContext,
   findKioskDoorContext,
-  findKioskRoomEvent,
   findKioskRoomByLogin,
   listKioskDevices,
   listKioskScheduleRows,
@@ -513,13 +512,16 @@ export const extendKioskEvent = async ({ event_id: eventId, minutes, card_number
   });
 };
 
-export const completeKioskEvent = async ({ event_id: eventId }, room) => {
-  if (!isUuid(eventId)) throw badRequest("INVALID_KIOSK_ACTION", "Event is required");
-  return withTransaction(async (client) => {
+export const completeKioskEvent = async ({ event_id: eventId, card_number: cardNumber }, room, deps = {}) => {
+  const runInTransaction = deps.withTransaction || withTransaction;
+  const resolveActionContext = deps.kioskActionContext || kioskActionContext;
+  const completeNow = deps.finishEventNow || finishEventNow;
+  const trimmedCard = String(cardNumber ?? "").trim();
+
+  return runInTransaction(async (client) => {
     const execute = (text, values) => client.query(text, values);
-    const context = await findKioskRoomEvent({ eventId, roomId: room._id }, execute);
-    if (!context) throw notFound("Event not found for this room");
-    const now = Date.now();
+    const context = await resolveActionContext({ eventId, cardNumber: trimmedCard, room }, execute);
+    const now = typeof deps.now === "function" ? deps.now() : Date.now();
     if (
       !context.checked_in ||
       now < new Date(context.start_at).getTime() ||
@@ -527,8 +529,13 @@ export const completeKioskEvent = async ({ event_id: eventId }, room) => {
     ) {
       throw conflict("EARLY_FINISH_WINDOW", "Only an active checked-in meeting can be finished early");
     }
-    const finished = await finishEventNow(eventId, execute);
-    return { id: eventId, title: context.subject, finishedAt: finished?.end_at || new Date().toISOString() };
+    const finished = await completeNow(eventId, execute);
+    const revealTitle = Boolean(room.device?.showSubject);
+    return {
+      id: eventId,
+      title: revealTitle ? context.subject : null,
+      finishedAt: finished?.end_at || new Date(now).toISOString(),
+    };
   });
 };
 

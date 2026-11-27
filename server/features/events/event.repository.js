@@ -303,6 +303,7 @@ export const findEventAccess = async (eventId, principalId) => {
      ) AS room_floors
    FROM tbl_events e
    WHERE e._id = $1
+     AND e.is_cancel IS NOT TRUE
    LIMIT 1`,
         [eventId, principalId],
       )
@@ -440,7 +441,15 @@ export const eventsForMutationScope = async (client, eventId, scope) =>
      FROM tbl_events
      WHERE _id = $1
    )
-   SELECT ${eventInstantColumns}
+   SELECT ${eventInstantColumns},
+     ARRAY(
+       SELECT DISTINCT lower(btrim(room.floor))
+       FROM tbl_event_details d
+       JOIN tbl_users room ON room._id = d.room_id
+       WHERE d.event_id = e._id
+         AND d.is_deleted IS NOT TRUE
+         AND room.type = 'room'
+     ) AS room_floors
    FROM tbl_events e, pivot p
    WHERE
      ($2 = 'occurrence' AND e._id = p._id)
@@ -510,7 +519,9 @@ export const cancelEvents = async (client, ids) =>
 export const deleteParticipantById = async (client, detailId) =>
   (
     await client.query(
-      `DELETE FROM tbl_event_details WHERE _id = $1
+      `DELETE FROM tbl_event_details
+   WHERE _id = $1
+     AND room_id IS NULL
    RETURNING _id, event_id, attendee_email`,
       [detailId],
     )
@@ -521,7 +532,15 @@ export const findParticipantEvent = async (detailId) => {
   return (
     (
       await query(
-        `SELECT e._id, e.organizer_id, e.booked_by
+        `SELECT e._id, e.organizer_id, e.booked_by,
+            ARRAY(
+              SELECT DISTINCT lower(btrim(room.floor))
+              FROM tbl_event_details fd
+              JOIN tbl_users room ON room._id = fd.room_id
+              WHERE fd.event_id = e._id
+                AND fd.is_deleted IS NOT TRUE
+                AND room.type = 'room'
+            ) AS room_floors
      FROM tbl_event_details d
      JOIN tbl_events e ON e._id = d.event_id
      WHERE d._id = $1`,

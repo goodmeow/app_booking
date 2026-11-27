@@ -144,14 +144,31 @@ const resolveParticipants = async (request, { requireRoom = true } = {}) => {
   );
 };
 
+const assertBookingLimits = (participantCount, roomCount) => {
+  if (participantCount > MAX_BOOKING_PARTICIPANTS) {
+    throw badRequest("TOO_MANY_PARTICIPANTS", `A booking can have at most ${MAX_BOOKING_PARTICIPANTS} participants`);
+  }
+  if (roomCount > MAX_BOOKING_ROOMS) {
+    throw badRequest("TOO_MANY_ROOMS", `A booking can use at most ${MAX_BOOKING_ROOMS} rooms`);
+  }
+};
+
+// Allow a two-minute clock-skew window (kiosk instant bookings start "now"),
+// and keep admin corrections/test fixtures possible. Regular users still
+// cannot create or move a booking into the past.
+const assertStartNotInPast = (startIso, principal) => {
+  const startTime = new Date(startIso).getTime();
+  if (!isAdminRole(principal?.role) && startTime < Date.now() - 2 * 60_000) {
+    throw badRequest("START_IN_PAST", "Start time cannot be earlier than now");
+  }
+};
+
 const createPlan = async (body) => {
   const request = normalizedCreate(body);
   const participantCount = request.legacy
     ? request.attendeeEmails.length
     : request.attendeeIds.length + request.visitorEmails.length;
-  if (participantCount > MAX_BOOKING_PARTICIPANTS) {
-    throw badRequest("TOO_MANY_PARTICIPANTS", `A booking can have at most ${MAX_BOOKING_PARTICIPANTS} participants`);
-  }
+  assertBookingLimits(participantCount, 0);
   if (!["single", "recurring"].includes(request.bookingKind)) {
     throw badRequest("INVALID_BOOKING_KIND", "Booking kind must be single or recurring");
   }
@@ -160,9 +177,7 @@ const createPlan = async (body) => {
   }
   const header = validateHeader(request);
   const participants = await resolveParticipants(request);
-  if (roomIdsFor(participants).length > MAX_BOOKING_ROOMS) {
-    throw badRequest("TOO_MANY_ROOMS", `A booking can use at most ${MAX_BOOKING_ROOMS} rooms`);
-  }
+  assertBookingLimits(0, roomIdsFor(participants).length);
   const occurrencePlan =
     request.bookingKind === "recurring"
       ? buildOccurrences({ ...request, ...header })
@@ -261,13 +276,7 @@ export const previewEvents = async (body, principal) => {
 
 export const createEvents = async (body, principal, { checkedIn = false } = {}) => {
   const plan = await createPlan(body);
-  // Allow a two-minute clock-skew window (kiosk instant bookings start "now"),
-  // and keep admin corrections/test fixtures possible. Regular users still
-  // cannot create a booking in the past.
-  const startTime = new Date(plan.request.start).getTime();
-  if (!isAdminRole(principal?.role) && startTime < Date.now() - 2 * 60_000) {
-    throw badRequest("START_IN_PAST", "Start time cannot be earlier than now");
-  }
+  assertStartNotInPast(plan.request.start, principal);
   const organizer = await resolveOrganizer(requestedOrganizer(plan.request.organizerEmail, principal), principal);
   await assertRoomFloorAccess(roomIdsFor(plan.participants), principal);
   try {
@@ -408,6 +417,7 @@ const projectCalendarEvent = (row, principal) => {
 export const listEvents = async (queryParams, principal) => {
   const room = queryParams.rooms ? await findActiveRoom(queryParams.rooms) : null;
   if (queryParams.rooms && !room) throw notFound("Room not found");
+  if (room) await assertRoomFloorAccess([room._id], principal);
   const range = calendarRange(queryParams.start, queryParams.end, config.appTimezone);
   // Floor-wide details are a receptionist capability. Honouring a public
   // `floor=true` query for everyone let an ordinary employee read the subject
@@ -497,7 +507,10 @@ const participantsForUpdate = async (body, eventId) => {
       legacy: true,
       attendeeEmails: unique(body.attendees.map((item) => item?.attendee_email)),
     };
-    return resolveParticipants(request);
+    assertBookingLimits(request.attendeeEmails.length, 0);
+    const participants = await resolveParticipants(request);
+    assertBookingLimits(0, roomIdsFor(participants).length);
+    return participants;
   }
   return (await listEventParticipants(eventId)).map(participantShape);
 };
@@ -518,6 +531,7 @@ export const updateEvents = async (body, principal) => {
     end: body.end || body.end_date || access.end_at,
     timezone,
   });
+  assertStartNotInPast(header.start, principal);
   const participants = await participantsForUpdate(body, eventId);
   await assertRoomFloorAccess(
     participants.filter((participant) => participant.roomId).map((participant) => participant.roomId),
@@ -530,6 +544,9 @@ export const updateEvents = async (body, principal) => {
   try {
     return await transaction(async (client) => {
       const targets = await eventsForMutationScope(client, eventId, scope);
+      if (targets.some((target) => !canMutate(target, principal))) {
+        throw forbidden();
+      }
       await deactivateEventRooms(
         client,
         targets.map((target) => target._id),
@@ -599,7 +616,14 @@ export const addAttendee = async (body, principal) => {
     principal,
   );
   try {
-    return await transaction((client) => insertEventParticipant(client, eventId, participants[0]));
+    return await transaction(async (client) => {
+      const existing = await listEventParticipants(eventId, client);
+      const isRoom = Boolean(participants[0].roomId);
+      const roomCount = existing.filter((existingItem) => existingItem.room_id).length + (isRoom ? 1 : 0);
+      const participantCount = existing.filter((existingItem) => !existingItem.room_id).length + (isRoom ? 0 : 1);
+      assertBookingLimits(participantCount, roomCount);
+      return insertEventParticipant(client, eventId, participants[0]);
+    });
   } catch (error) {
     if (error.code === "23P01") throw conflict("ROOM_CONFLICT", "The room is already booked at this time");
     throw error;
@@ -626,6 +650,9 @@ export const cancelEvent = async (eventId, scope, principal) => {
     throw badRequest("INVALID_SCOPE", "Series scope requires a recurring event");
   return transaction(async (client) => {
     const targets = await eventsForMutationScope(client, eventId, mutationScope);
+    if (targets.some((target) => !canMutate(target, principal))) {
+      throw forbidden();
+    }
     if (mutationScope === "series") await cancelSeries(client, access.series_id);
     return cancelEvents(
       client,

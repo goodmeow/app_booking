@@ -23,6 +23,7 @@ const corsOrigins = (env.CORS_ORIGINS || baseUrl || "http://localhost:3000")
   .filter(Boolean);
 
 const config = {
+  host: env.HOST?.trim() || undefined,
   port: clientPort,
   serverPort,
   isHttps: env.HTTPS === "true",

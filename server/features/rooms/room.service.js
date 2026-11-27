@@ -14,7 +14,7 @@ import {
 } from "../accounts/account.repository.js";
 import { normalizedEmail, normalizedUsername, validatedPassword } from "../accounts/identity.validation.js";
 import { isAdminRole } from "../../lib/roles.js";
-import { coversAllFloors, effectiveFloors } from "../../lib/floors.js";
+import { coversAllFloors, coversFloor, effectiveFloors } from "../../lib/floors.js";
 
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 const validDateOnly = (value) => {
@@ -28,11 +28,21 @@ const mapIdentityError = (error) => {
   throw error;
 };
 
-export const getRooms = (filters, principal) => listRooms(filters, isAdminRole(principal.role));
+const canAccessRoomFloor = (room, principal) => {
+  if (!config.floorRestriction || isAdminRole(principal?.role) || coversAllFloors(principal)) {
+    return true;
+  }
+  return coversFloor(principal, room?.floor);
+};
+
+export const getRooms = async (filters, principal) => {
+  const rows = await listRooms(filters, isAdminRole(principal?.role));
+  return rows.filter((room) => canAccessRoomFloor(room, principal));
+};
 
 export const getRoom = async (id, principal) => {
-  const room = await findRoomById(id, isAdminRole(principal.role));
-  if (!room) throw notFound("Room not found");
+  const room = await findRoomById(id, isAdminRole(principal?.role));
+  if (!room || !canAccessRoomFloor(room, principal)) throw notFound("Room not found");
   return room;
 };
 
@@ -82,7 +92,7 @@ export const deleteRoom = async (id) => {
   return room;
 };
 
-export const getAvailableRooms = async ({ start_dates, end_dates, rooms }) => {
+export const getAvailableRooms = async ({ start_dates, end_dates, rooms }, principal) => {
   const start = start_dates || new Date().toISOString();
   const end = end_dates || new Date(Date.now() + 30 * 60_000).toISOString();
   const startDate = parseInstant(start, "start");
@@ -90,7 +100,17 @@ export const getAvailableRooms = async ({ start_dates, end_dates, rooms }) => {
   if (endDate <= startDate) {
     throw badRequest("INVALID_RANGE", "A valid end time after start time is required");
   }
-  return listAvailableRooms({ start: startDate.toISOString(), end: endDate.toISOString(), roomEmail: rooms });
+  const available = await listAvailableRooms({
+    start: startDate.toISOString(),
+    end: endDate.toISOString(),
+    roomEmail: rooms,
+  });
+  if (!config.floorRestriction || isAdminRole(principal?.role) || coversAllFloors(principal)) {
+    return available;
+  }
+  const allowedRooms = await getRooms({}, principal);
+  const allowedIds = new Set(allowedRooms.map((room) => String(room._id)));
+  return available.filter((room) => allowedIds.has(String(room._id)));
 };
 
 export const getRoomUsage = ({ start, end }) => {

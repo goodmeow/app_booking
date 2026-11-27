@@ -29,12 +29,13 @@ rsync -a --delete "$REPO_ROOT/build/client/" "$APP_ROOT/client/"
 rsync -a --delete "$REPO_ROOT/build/server/" "$APP_ROOT/server/"
 cp "$REPO_ROOT/package.json" "$REPO_ROOT/package-lock.json" "$APP_ROOT/"
 
-chown -R 360booking:360booking "$APP_ROOT"
-
 # Runtime-only dependencies (the Webpack bundle excludes node_modules).
-# Install as the service user so dependency lifecycle scripts never run as root.
+# Install as the service user so dependency lifecycle scripts never run as root,
+# then lock ownership to root:360booking so the service cannot modify its own code.
+chown -R 360booking:360booking "$APP_ROOT"
 runuser -u 360booking -- env HOME=/home/360booking npm ci --omit=dev --prefix "$APP_ROOT" 2>/dev/null
-chown -R 360booking:360booking "$APP_ROOT/node_modules"
+chown -R root:360booking "$APP_ROOT"
+chmod -R go-w "$APP_ROOT"
 
 install -m 0644 "$REPO_ROOT/deploy/systemd/360booking-server.service" /etc/systemd/system/
 systemctl daemon-reload

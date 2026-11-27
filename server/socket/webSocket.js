@@ -10,12 +10,19 @@ const verifySocketToken = async (token) => {
   }
 };
 
+export const assertSocketPrincipalAllowed = (principal) => {
+  if (principal?.kind !== "kiosk" && principal?.mustChangePassword) {
+    throw new Error("Password change required");
+  }
+  return principal;
+};
+
 const webSocket = async (io) => {
   const namespace = io.of("/");
   namespace.use(async (socket, next) => {
     try {
       const token = socket.handshake.auth?.token;
-      socket.principal = await verifySocketToken(token);
+      socket.principal = assertSocketPrincipalAllowed(await verifySocketToken(token));
       next();
     } catch {
       next(new Error("Authentication required"));

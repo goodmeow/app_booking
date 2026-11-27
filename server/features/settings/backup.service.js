@@ -1,4 +1,5 @@
 import { execFile } from "node:child_process";
+import { existsSync, realpathSync } from "node:fs";
 import { mkdir, readdir, rename, stat, unlink } from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
@@ -26,10 +27,46 @@ const localTime = (value = new Date()) =>
     hour12: false,
   }).format(value);
 
-const safeDirectory = (value) => {
-  const directory = path.resolve(String(value || ""));
-  if (!path.isAbsolute(directory) || directory.includes("\0")) {
+const DEFAULT_BACKUP_ROOTS = ["/backups", "/var/backups/360booking"];
+
+const allowedBackupRoots = () => {
+  const configured = process.env.BACKUP_ROOT ? [process.env.BACKUP_ROOT] : [];
+  return [...new Set([...configured, ...DEFAULT_BACKUP_ROOTS])]
+    .map((root) => path.resolve(String(root)))
+    .filter((root) => path.isAbsolute(root) && !root.includes("\0"));
+};
+
+const isWithinRoot = (candidate, root) => {
+  const relative = path.relative(root, candidate);
+  return relative === "" || (!relative.startsWith("..") && !path.isAbsolute(relative));
+};
+
+// Resolve symlinks on the deepest existing ancestor so a symlink inside an
+// allowed root cannot escape to another directory when mkdir runs later.
+const resolveWithExistingAncestor = (targetPath) => {
+  let current = targetPath;
+  while (!existsSync(current)) {
+    const parent = path.dirname(current);
+    if (parent === current) break;
+    current = parent;
+  }
+  const realBase = existsSync(current) ? realpathSync(current) : current;
+  return path.join(realBase, path.relative(current, targetPath));
+};
+
+export const safeDirectory = (value) => {
+  const raw = String(value ?? "");
+  if (!raw || raw.includes("\0") || !path.isAbsolute(raw)) {
     throw badRequest("INVALID_BACKUP_PATH", "Backup path must be absolute");
+  }
+  const directory = path.resolve(raw);
+  const realDirectory = resolveWithExistingAncestor(directory);
+  const allowed = allowedBackupRoots().some((root) => {
+    const realRoot = existsSync(root) ? realpathSync(root) : root;
+    return isWithinRoot(directory, root) && isWithinRoot(realDirectory, realRoot);
+  });
+  if (!allowed) {
+    throw badRequest("INVALID_BACKUP_PATH", "Backup path must be inside an allowed backup directory");
   }
   return directory;
 };

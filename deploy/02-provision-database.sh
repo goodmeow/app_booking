@@ -29,22 +29,37 @@ if [[ "$PGDATABASE" == "360booking_reconstruction_test" ]]; then
 fi
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+APP_PGPASSWORD="$PGPASSWORD"
 export PGPASSWORD="$PG_SUPERUSER_PASSWORD"
 
 PSQL=(psql -v ON_ERROR_STOP=1 -h "$PGHOST" -U "$PG_SUPERUSER")
 
-role_exists="$("${PSQL[@]}" -d postgres -Atc "SELECT 1 FROM pg_roles WHERE rolname = '$PGUSER'" || true)"
+role_exists="$("${PSQL[@]}" -d postgres -At -v app_role="$PGUSER" <<'SQL' || true
+SELECT 1 FROM pg_roles WHERE rolname = :'app_role';
+SQL
+)"
 if [[ "$role_exists" != "1" ]]; then
-  "${PSQL[@]}" -d postgres -c "CREATE ROLE \"$PGUSER\" LOGIN PASSWORD '$PGPASSWORD';"
+  "${PSQL[@]}" -d postgres -v app_role="$PGUSER" -v app_password="$APP_PGPASSWORD" <<'SQL'
+CREATE ROLE :"app_role" LOGIN PASSWORD :'app_password';
+SQL
 else
-  "${PSQL[@]}" -d postgres -c "ALTER ROLE \"$PGUSER\" LOGIN PASSWORD '$PGPASSWORD';"
+  "${PSQL[@]}" -d postgres -v app_role="$PGUSER" -v app_password="$APP_PGPASSWORD" <<'SQL'
+ALTER ROLE :"app_role" LOGIN PASSWORD :'app_password';
+SQL
 fi
 
-db_exists="$("${PSQL[@]}" -d postgres -Atc "SELECT 1 FROM pg_database WHERE datname = '$PGDATABASE'" || true)"
+db_exists="$("${PSQL[@]}" -d postgres -At -v app_db="$PGDATABASE" <<'SQL' || true
+SELECT 1 FROM pg_database WHERE datname = :'app_db';
+SQL
+)"
 if [[ "$db_exists" != "1" ]]; then
-  "${PSQL[@]}" -d postgres -c "CREATE DATABASE \"$PGDATABASE\" OWNER \"$PGUSER\";"
+  "${PSQL[@]}" -d postgres -v app_db="$PGDATABASE" -v app_role="$PGUSER" <<'SQL'
+CREATE DATABASE :"app_db" OWNER :"app_role";
+SQL
 else
-  "${PSQL[@]}" -d postgres -c "ALTER DATABASE \"$PGDATABASE\" OWNER TO \"$PGUSER\";"
+  "${PSQL[@]}" -d postgres -v app_db="$PGDATABASE" -v app_role="$PGUSER" <<'SQL'
+ALTER DATABASE :"app_db" OWNER TO :"app_role";
+SQL
 fi
 
 echo "Menerapkan migrasi ke $PGDATABASE..."

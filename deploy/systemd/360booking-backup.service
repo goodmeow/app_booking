@@ -8,7 +8,11 @@ Requires=postgresql.service
 Type=oneshot
 # Install the script first:
 #   sudo install -m 0755 database/scripts/backup-db.sh /usr/local/sbin/360booking-backup
-# Credentials live in a root-owned env file (chmod 0600).
+# Credentials live in a root-owned env file (chmod 0600) and backups default to
+# /var/backups/360booking. To drop root privileges here, create a dedicated
+# backup user (or use User=postgres / Group=postgres), grant it read access to
+# /etc/360booking/backup.env and write access to /var/backups/360booking, and
+# update User= and Group= below.
 EnvironmentFile=/etc/360booking/backup.env
 ExecStart=/usr/local/sbin/360booking-backup
 User=root

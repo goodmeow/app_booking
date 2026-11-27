@@ -39,9 +39,9 @@ export const create = run(async (req, res) => {
   res.status(200).json(result);
 });
 export const update = run(async (req, res) => {
-  const eventId = req.body.id || req.body.eventId || req.params.eventId;
-  const before = await findMutationAudience(eventId, req.body.scope || "occurrence");
-  const result = await updateEvents(req.body, req.auth);
+  const eventId = req.body?.id || req.body?.eventId || req.params.eventId;
+  const before = await findMutationAudience(eventId, req.body?.scope || "occurrence");
+  const result = await updateEvents({ ...req.body, id: eventId }, req.auth);
   notify(req, mergeEventAudiences(before, await findEventAudience(eventIdsFrom(result))));
   res.json(result);
 });

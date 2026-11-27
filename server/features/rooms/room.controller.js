@@ -19,7 +19,7 @@ const run = (handler) => async (req, res, next) => {
 };
 
 export const list = run(async (req, res) => res.json(await getRooms(req.query, req.auth)));
-export const available = run(async (req, res) => res.json(await getAvailableRooms(req.query)));
+export const available = run(async (req, res) => res.json(await getAvailableRooms(req.query, req.auth)));
 export const read = run(async (req, res) => res.json(await getRoom(req.params.roomId, req.auth)));
 export const create = run(async (req, res) => res.status(201).json(await createRoom(req.body)));
 export const update = run(async (req, res) => res.json(await editRoom(req.params.roomId, req.body)));

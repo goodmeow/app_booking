@@ -57,15 +57,39 @@ const normalizedFloorList = (value) => {
   return floors;
 };
 
-const cleanIdentity = (body) => {
+const PRIVILEGED_USER_FIELDS = [
+  "employee_id",
+  "employeeId",
+  "must_change_password",
+  "mustChangePassword",
+  "roleId",
+  "role_id",
+  "floor",
+  "floors",
+  "card_number",
+  "master_card",
+  "capacity",
+  "building",
+  "feature",
+];
+
+const cleanIdentity = (body = {}) => {
   const values = {
-    ...body,
     name: body.name == null ? undefined : String(body.name).trim(),
     email: normalizedEmail(body.email, { required: body.email != null }),
   };
   if (Object.hasOwn(body, "username")) values.username = normalizedUsername(body.username);
-  if (Object.hasOwn(body, "floors")) values.floors = normalizedFloorList(body.floors);
   return values;
+};
+
+const assertCanModifyTargetAccount = async (target, principal, execute) => {
+  const targetRole = target?.role_id ? await findRoleNameById(target.role_id, execute) : null;
+  if (isSuperAdminRole(targetRole) && !isSuperAdminRole(principal?.role)) {
+    throw forbidden("Only a super administrator may modify a super administrator");
+  }
+  if (isAdminRole(targetRole) && !isAdminRole(principal?.role)) {
+    throw forbidden("Only an administrator may modify an administrator");
+  }
 };
 
 export const normalizedEmployeeId = (value, { required = false } = {}) => {
@@ -147,6 +171,7 @@ export const addUserCard = async (userId, cardNumber, { execute, principal } = {
   }
   const user = await findAccountById(userId, "employee", execute);
   if (!user) throw notFound("User not found");
+  await assertCanModifyTargetAccount(user, principal, execute);
   // Serialise card-slot decisions for one user. Without this, two concurrent
   // "add card" requests both read one active card and both insert.
   await execute("SELECT pg_advisory_xact_lock(hashtext($1))", [`user-cards:${userId}`]);
@@ -185,6 +210,9 @@ export const markUserCardLost = async (userId, cardId, principal, { execute } = 
       }),
     );
   }
+  const user = await findAccountById(userId, "employee", execute);
+  if (!user) throw notFound("User not found");
+  await assertCanModifyTargetAccount(user, principal, execute);
   const existing = await findUserCard(userId, cardId, execute);
   if (!existing) throw notFound("Card not found");
   if (existing.status !== "active") throw conflict("CARD_ALREADY_LOST", "The card is already marked as lost");
@@ -220,6 +248,9 @@ export const reactivateUserCard = async (userId, cardId, principal, { execute } 
     );
   }
   await execute("SELECT pg_advisory_xact_lock(hashtext($1))", [`user-cards:${userId}`]);
+  const user = await findAccountById(userId, "employee", execute);
+  if (!user) throw notFound("User not found");
+  await assertCanModifyTargetAccount(user, principal, execute);
   const existing = await findUserCard(userId, cardId, execute);
   if (!existing) throw notFound("Card not found");
   if (existing.status === "active") {
@@ -231,7 +262,6 @@ export const reactivateUserCard = async (userId, cardId, principal, { execute } 
   }
   const active = await setUserCardActive(cardId, execute);
   if (!active) throw conflict("CARD_ALREADY_ACTIVE", "The card is already active");
-  await setMasterCard(active.card_number, true, principal?._id, execute);
   await writeAudit(
     {
       principal,
@@ -393,25 +423,21 @@ export const editUser = async (id, body, principal, { execute } = {}) => {
       }),
     );
   }
-  const values = cleanIdentity(body || {});
-  const isAdmin = isAdminRole(principal.role);
+  const safeBody = body || {};
+  const values = cleanIdentity(safeBody);
+  const isAdmin = isAdminRole(principal?.role);
   const target = await findAccountById(id, "employee", execute);
   if (!target) throw notFound("User not found");
-  const targetRole = target.role_id ? await findRoleNameById(target.role_id, execute) : null;
-  if (targetRole === "super_admin" && !isSuperAdminRole(principal?.role)) {
-    throw forbidden("Only a super administrator may modify a super administrator");
-  }
+  await assertCanModifyTargetAccount(target, principal, execute);
   if (!isAdmin) {
-    // Only admins may change the role, employee ID, floor, cards, or the
-    // forced-password-change flag.
-    delete values.roleId;
-    delete values.employee_id;
-    delete values.card_number;
-    delete values.floor;
-    delete values.floors;
-    delete values.must_change_password;
+    // Only admins may change the role, employee ID, floor, cards, room fields,
+    // or the forced-password-change flag (in either snake_case or camelCase).
+    for (const field of PRIVILEGED_USER_FIELDS) {
+      delete values[field];
+    }
   } else {
-    if (values.roleId !== undefined) {
+    if (safeBody.roleId !== undefined) {
+      values.roleId = safeBody.roleId;
       await assertAssignableRole(values.roleId, principal, execute);
       if (await isProtectedAccount(id, execute)) {
         const current = await findAccountById(id, "employee", execute);
@@ -420,27 +446,27 @@ export const editUser = async (id, body, principal, { execute } = {}) => {
         }
       }
     }
-    if (Object.hasOwn(body, "must_change_password")) {
-      if (typeof body.must_change_password !== "boolean") {
+    if (Object.hasOwn(safeBody, "must_change_password")) {
+      if (typeof safeBody.must_change_password !== "boolean") {
         throw badRequest("INVALID_USER", "must_change_password must be a boolean");
       }
-      values.mustChangePassword = body.must_change_password;
+      values.mustChangePassword = safeBody.must_change_password;
     }
     // Supplying the field means the admin wants to change it; clearing an
     // employee ID is not offered because new accounts always have one.
-    if (Object.hasOwn(body, "employee_id")) {
-      values.employeeId = normalizedEmployeeId(body.employee_id, { required: true });
+    if (Object.hasOwn(safeBody, "employee_id")) {
+      values.employeeId = normalizedEmployeeId(safeBody.employee_id, { required: true });
     }
-    if (Object.hasOwn(body, "floors")) {
-      values.floors = normalizedFloorList(body.floors);
+    if (Object.hasOwn(safeBody, "floors")) {
+      values.floors = normalizedFloorList(safeBody.floors);
       values.floor = values.floors.includes("all") ? "all" : values.floors[0] || "";
-    } else if (Object.hasOwn(body, "floor")) {
-      const floor = body.floor ? String(body.floor).trim() : "";
+    } else if (Object.hasOwn(safeBody, "floor")) {
+      const floor = safeBody.floor ? String(safeBody.floor).trim() : "";
       values.floor = floor;
       values.floors = floor ? [floor] : [];
     }
   }
-  const cardNumber = isAdmin ? legacyCardNumber(body) : "";
+  const cardNumber = isAdmin ? legacyCardNumber(safeBody) : "";
   const before = target;
   let cardAdded = false;
   try {
@@ -496,14 +522,14 @@ export const editUser = async (id, body, principal, { execute } = {}) => {
         execute,
       );
     }
-    if (body.master_card !== undefined) {
+    if (isAdmin && cardNumber && safeBody.master_card !== undefined) {
       await writeAudit(
         {
           principal,
           action: "user.card.master",
           entityType: "user",
           entityId: id,
-          newValues: { card: cardNumber, enabled: body.master_card === true },
+          newValues: { card: cardNumber, enabled: safeBody.master_card === true },
         },
         execute,
       );

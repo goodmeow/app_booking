@@ -16,7 +16,6 @@ RestartSec=3
 # Minimal privileges: the bundle only needs to read the code and write temporary files.
 NoNewPrivileges=true
 ProtectSystem=strict
-ReadWritePaths=/opt/360booking
 PrivateTmp=true
 ProtectHome=read-only
 
