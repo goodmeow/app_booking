@@ -155,13 +155,20 @@ test("user grid and service expose employee ID and card management", () => {
   assert.match(service, /status: "lost"/);
   assert.match(service, /status: "active"/);
   assert.match(service, /reactivateUserCard/);
+  assert.match(service, /replaceUserCard/);
+  assert.match(service, /deleteUserCard/);
+  assert.match(service, /method: "DELETE"/);
   assert.match(service, /invalidatesTags: \["users"\]/);
 
   assert.match(section, /<UserCardsDialog/);
   assert.match(section, /onReactivate/);
+  assert.match(section, /onSaveEdit/);
+  assert.match(section, /onDeleteCard/);
   assert.match(dialog, /users\.cardLimit/);
   assert.match(dialog, /users\.cardMarkLost/);
   assert.match(dialog, /users\.cardReactivate/);
+  assert.match(dialog, /users\.cardEdit/);
+  assert.match(dialog, /users\.cardDelete/);
 });
 
 test("first login is forced through a password change screen", () => {

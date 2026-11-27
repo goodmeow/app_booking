@@ -1,6 +1,8 @@
 import { query, withTransaction } from "../../db/pool.js";
 import { badRequest, conflict, forbidden } from "../../lib/http-error.js";
-import { createUser, editUser } from "./user.service.js";
+import { deleteUserCardRow, listUserCards, setMasterCard } from "../accounts/account.repository.js";
+import { writeAudit } from "../audit/audit.repository.js";
+import { addUserCard, createUser, editUser, reactivateUserCard } from "./user.service.js";
 import { isAdminRole } from "../../lib/roles.js";
 
 const MAX_ROWS = 500;
@@ -59,6 +61,57 @@ const cardPayload = (row) => {
     ...(cardNumber ? { card_number: cardNumber } : {}),
     ...(cardNumber2 ? { card_number_2: cardNumber2 } : {}),
   };
+};
+
+const desiredCardList = (row) => {
+  const seen = new Set();
+  const list = [];
+  for (const raw of [row.card_number, row.card_number_2]) {
+    const value = text(raw);
+    if (!value) continue;
+    const key = value.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    list.push(value);
+  }
+  return list;
+};
+
+// Overwrite mode replaces the user's card set when card columns are present in
+// the CSV, so users with 2 existing cards can be updated without hitting CARD_LIMIT.
+const syncOverwriteCards = async (userId, row, principal, execute) => {
+  if (!Object.hasOwn(row, "card_number") && !Object.hasOwn(row, "card_number_2")) return;
+  const desired = desiredCardList(row);
+  const desiredKeys = new Set(desired.map((value) => value.toLowerCase()));
+  const existingCards = await listUserCards(userId, execute);
+
+  for (const card of existingCards) {
+    if (desiredKeys.has(card.card_number.trim().toLowerCase())) continue;
+    const deleted = await deleteUserCardRow(userId, card.id, execute);
+    if (!deleted) continue;
+    await setMasterCard(deleted.card_number, false, principal?._id, execute);
+    await writeAudit(
+      {
+        principal,
+        action: "user.card.delete",
+        entityType: "user",
+        entityId: userId,
+        oldValues: { card_id: deleted.id, status: deleted.status, card: deleted.card_number },
+      },
+      execute,
+    );
+  }
+
+  const remaining = await listUserCards(userId, execute);
+  const byKey = new Map(remaining.map((card) => [card.card_number.trim().toLowerCase(), card]));
+  for (const cardNumber of desired) {
+    const match = byKey.get(cardNumber.toLowerCase());
+    if (!match) {
+      await addUserCard(userId, cardNumber, { execute, principal });
+    } else if (match.status === "lost") {
+      await reactivateUserCard(userId, match.id, principal, { execute });
+    }
+  }
 };
 
 const ALLOWED_MODES = ["skip", "overwrite", "update"];
@@ -124,11 +177,11 @@ export const importUsers = async (
                   employee_id: employeeId,
                   roleId,
                   ...(floor !== undefined ? { floor } : {}),
-                  ...cards,
                 },
                 principal,
                 { execute },
               );
+              await syncOverwriteCards(existingRow._id, row, principal, execute);
             } else {
               const rawFloor = text(row.floor);
               await editUser(

@@ -8,6 +8,7 @@ import {
   list,
   read,
   remove,
+  removeCard,
   update,
   updateCardStatus,
 } from "./user.controller.js";
@@ -22,6 +23,7 @@ router.put("/change-password", changePassword);
 // their account, and a lost report has to revoke the door master list too.
 router.post("/:userId/cards", menuAccess("users"), addCard);
 router.patch("/:userId/cards/:cardId", menuAccess("users"), updateCardStatus);
+router.delete("/:userId/cards/:cardId", menuAccess("users"), removeCard);
 router.get("/:userId", selfOrMenu("users"), read);
 router.put("/:userId", selfOrMenu("users"), update);
 router.delete("/:userId", menuAccess("users"), remove);

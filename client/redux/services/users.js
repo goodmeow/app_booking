@@ -46,6 +46,21 @@ export const usersApi = api.injectEndpoints({
       }),
       invalidatesTags: ["users"],
     }),
+    replaceUserCard: builder.mutation({
+      query: ({ userId, cardId, card_number }) => ({
+        url: `users/${userId}/cards/${cardId}`,
+        method: "PATCH",
+        body: { card_number },
+      }),
+      invalidatesTags: ["users"],
+    }),
+    deleteUserCard: builder.mutation({
+      query: ({ userId, cardId }) => ({
+        url: `users/${userId}/cards/${cardId}`,
+        method: "DELETE",
+      }),
+      invalidatesTags: ["users"],
+    }),
   }),
 });
 
@@ -60,4 +75,6 @@ export const {
   useAddUserCardMutation,
   useMarkUserCardLostMutation,
   useReactivateUserCardMutation,
+  useReplaceUserCardMutation,
+  useDeleteUserCardMutation,
 } = usersApi;

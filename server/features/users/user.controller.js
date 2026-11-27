@@ -4,11 +4,13 @@ import {
   changeUserPassword,
   createUser,
   deleteUser,
+  deleteUserCard,
   editUser,
   getUser,
   getUsers,
   markUserCardLost,
   reactivateUserCard,
+  replaceUserCard,
 } from "./user.service.js";
 import { importUsers } from "./user.import.service.js";
 import { roleAllowsMenu } from "../access/menu-access.repository.js";
@@ -45,10 +47,13 @@ export const addCard = run(async (req, res) => {
   res.status(201).json(card);
 });
 
-// PATCH /api/users/:userId/cards/:cardId — lost and active transitions share
-// one endpoint. Deleting a card would lose the history of a card that is still
-// in the wild, so the row is always kept.
+// PATCH /api/users/:userId/cards/:cardId — handles card number replacement and
+// lost/active status transitions. Use DELETE /:userId/cards/:cardId to remove
+// a mistyped or retired card permanently.
 export const updateCardStatus = run(async (req, res) => {
+  if (Object.hasOwn(req.body || {}, "card_number")) {
+    return res.json(await replaceUserCard(req.params.userId, req.params.cardId, req.body.card_number, req.auth));
+  }
   const status = req.body?.status;
   if (status === "lost") {
     return res.json(await markUserCardLost(req.params.userId, req.params.cardId, req.auth));
@@ -57,6 +62,10 @@ export const updateCardStatus = run(async (req, res) => {
     return res.json(await reactivateUserCard(req.params.userId, req.params.cardId, req.auth));
   }
   throw badRequest("INVALID_CARD_STATUS", 'Only status "lost" or "active" is supported');
+});
+
+export const removeCard = run(async (req, res) => {
+  res.json(await deleteUserCard(req.params.userId, req.params.cardId, req.auth));
 });
 
 export const changePassword = run(async (req, res) => {

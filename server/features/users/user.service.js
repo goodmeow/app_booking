@@ -2,6 +2,7 @@ import bcrypt from "bcrypt";
 import { withTransaction } from "../../db/pool.js";
 import { badRequest, conflict, forbidden, HttpError, notFound } from "../../lib/http-error.js";
 import {
+  deleteUserCardRow,
   findAccountById,
   findAccountWithPassword,
   findRoleNameById,
@@ -19,6 +20,7 @@ import {
   softDeleteAccount,
   updateAccount,
   updatePassword,
+  updateUserCardNumber,
 } from "../accounts/account.repository.js";
 import { normalizedEmail, normalizedUsername, validatedPassword } from "../accounts/identity.validation.js";
 import { revokeRoomKioskDevices } from "../kiosk/kiosk.repository.js";
@@ -274,6 +276,81 @@ export const reactivateUserCard = async (userId, cardId, principal, { execute } 
     execute,
   );
   return active;
+};
+
+// Replaces a card's number in place (e.g., typo fix or physical card swap)
+// and revokes any master flag tied to the previous number.
+export const replaceUserCard = async (userId, cardId, cardNumber, principal, { execute } = {}) => {
+  if (!UUID_PATTERN.test(String(userId)) || !UUID_PATTERN.test(String(cardId))) {
+    throw notFound("Card not found");
+  }
+  const normalized = normalizedCardNumber(cardNumber);
+  if (!execute) {
+    return withTransaction((client) =>
+      replaceUserCard(userId, cardId, normalized, principal, {
+        execute: (text, values) => client.query(text, values),
+      }),
+    );
+  }
+  const user = await findAccountById(userId, "employee", execute);
+  if (!user) throw notFound("User not found");
+  await assertCanModifyTargetAccount(user, principal, execute);
+  const existing = await findUserCard(userId, cardId, execute);
+  if (!existing) throw notFound("Card not found");
+  if (existing.card_number.trim() === normalized) return existing;
+  try {
+    const updated = await updateUserCardNumber(userId, cardId, normalized, execute);
+    if (!updated) throw notFound("Card not found");
+    if (existing.card_number.trim().toLowerCase() !== normalized.toLowerCase()) {
+      await setMasterCard(existing.card_number, false, principal?._id, execute);
+    }
+    await writeAudit(
+      {
+        principal,
+        action: "user.card.replace",
+        entityType: "user",
+        entityId: userId,
+        oldValues: { card_id: cardId, card: existing.card_number },
+        newValues: { card_id: cardId, card: updated.card_number },
+      },
+      execute,
+    );
+    return updated;
+  } catch (error) {
+    mapCardError(error);
+  }
+};
+
+// Permanently removes a user card (e.g., mistyped entry) and revokes its
+// door master access if present.
+export const deleteUserCard = async (userId, cardId, principal, { execute } = {}) => {
+  if (!UUID_PATTERN.test(String(userId)) || !UUID_PATTERN.test(String(cardId))) {
+    throw notFound("Card not found");
+  }
+  if (!execute) {
+    return withTransaction((client) =>
+      deleteUserCard(userId, cardId, principal, {
+        execute: (text, values) => client.query(text, values),
+      }),
+    );
+  }
+  const user = await findAccountById(userId, "employee", execute);
+  if (!user) throw notFound("User not found");
+  await assertCanModifyTargetAccount(user, principal, execute);
+  const deleted = await deleteUserCardRow(userId, cardId, execute);
+  if (!deleted) throw notFound("Card not found");
+  await setMasterCard(deleted.card_number, false, principal?._id, execute);
+  await writeAudit(
+    {
+      principal,
+      action: "user.card.delete",
+      entityType: "user",
+      entityId: userId,
+      oldValues: { card_id: cardId, status: deleted.status, card: deleted.card_number },
+    },
+    execute,
+  );
+  return { deleted: true, id: deleted.id };
 };
 
 // employee_id is HR data for the admin list. The account owner still sees their

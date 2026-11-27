@@ -94,6 +94,15 @@ const createHarness = ({ initialAdmins = 2 } = {}) => {
       cardsByUser.set(values[0], [...list, card]);
       return { rows: [card] };
     }
+    if (sqlText.startsWith("DELETE FROM tbl_user_cards")) {
+      const list = cardsByUser.get(values[1]) || [];
+      const target = list.find((card) => card.id === values[0]) || null;
+      cardsByUser.set(
+        values[1],
+        list.filter((card) => card.id !== values[0]),
+      );
+      return { rows: target ? [target] : [] };
+    }
     return { rows: [] };
   };
 
@@ -232,4 +241,70 @@ test("importUsers supports card_number and card_number_2 and enforces the two-ca
   assert.equal(third.updated, 0);
   assert.equal(third.failed, 1);
   assert.equal(third.errors[0].code, "CARD_LIMIT");
+});
+
+test("importUsers overwrite mode replaces existing cards when card columns are present", async () => {
+  const { cardsByUser, deps } = createHarness();
+  const principal = { _id: ADMIN_ID, role: "ADMIN" };
+  cardsByUser.set(USER_ID, [
+    { id: "card-1", card_number: "OLD-1", status: "active", lost_at: null },
+    { id: "card-2", card_number: "OLD-2", status: "active", lost_at: null },
+  ]);
+
+  const replaced = await importUsers(
+    {
+      mode: "overwrite",
+      rows: [
+        {
+          employee_id: "EMP-100",
+          name: "Existing User",
+          email: "existing@example.com",
+          role: "user",
+          floor: "3",
+          card_number: "NEW-1",
+          card_number_2: "NEW-2",
+        },
+      ],
+    },
+    principal,
+    deps,
+  );
+  assert.deepEqual(replaced, { created: 0, updated: 1, skipped: 0, failed: 0, errors: [] });
+  assert.deepEqual(
+    cardsByUser.get(USER_ID).map((card) => card.card_number),
+    ["NEW-1", "NEW-2"],
+  );
+
+  const cleared = await importUsers(
+    {
+      mode: "overwrite",
+      rows: [
+        {
+          employee_id: "EMP-100",
+          name: "Existing User",
+          email: "existing@example.com",
+          role: "user",
+          floor: "3",
+          card_number: "",
+          card_number_2: "",
+        },
+      ],
+    },
+    principal,
+    deps,
+  );
+  assert.deepEqual(cleared, { created: 0, updated: 1, skipped: 0, failed: 0, errors: [] });
+  assert.deepEqual(cardsByUser.get(USER_ID), []);
+
+  cardsByUser.set(USER_ID, [{ id: "card-lost", card_number: "LOST-1", status: "lost", lost_at: "2026-01-01T00:00:00Z" }]);
+  const untouched = await importUsers(
+    {
+      mode: "overwrite",
+      rows: [{ employee_id: "EMP-100", name: "Existing User", email: "existing@example.com", role: "user", floor: "3" }],
+    },
+    principal,
+    deps,
+  );
+  assert.deepEqual(untouched, { created: 0, updated: 1, skipped: 0, failed: 0, errors: [] });
+  assert.equal(cardsByUser.get(USER_ID)[0].status, "lost");
 });

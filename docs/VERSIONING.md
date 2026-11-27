@@ -25,10 +25,14 @@ Alur default setiap bump versi (wajib, bukan opsional):
    tes client, dan tes unit server.
 3. Naikkan versi, lalu tambah baris riwayat di bawah.
 
-## Posisi saat ini (Ver 3 Rev 36)
+## Posisi saat ini (Ver 3 Rev 37)
 
-- CMS + API: **Ver 3 Rev 36**, `package.json` `3.15.20`, ditampilkan di footer
-  semua halaman CMS (dari package.json). Rev 36 menambah dukungan 2 kartu
+- CMS + API: **Ver 3 Rev 37**, `package.json` `3.15.21`, ditampilkan di footer
+  semua halaman CMS (dari package.json). Rev 37 menambah fitur hapus kartu
+  (`DELETE /api/users/:userId/cards/:cardId`) dan tukar nomor kartu
+  (`PATCH .../cards/:cardId` dengan `card_number`), merapikan dialog kartu,
+  serta memperbaiki mode impor CSV `overwrite` agar mengganti daftar kartu
+  tanpa bentrok `CARD_LIMIT`. Rev 36 menambah dukungan 2 kartu
   (`card_number_2`) pada ekspor CSV dan impor CSV pengguna (`createUser`,
   `editUser`, `update`/`overwrite`). Rev 35 menambah ekspor CSV pengguna
   (kompatibel dengan format impor), mode impor `update` (pembaruan parsial),
@@ -99,7 +103,22 @@ Alur default setiap bump versi (wajib, bukan opsional):
 
 ## Riwayat
 
-### Ver 3 Rev 36 - 2026-11-27 (rilis saat ini)
+### Ver 3 Rev 37 - 2026-11-28 (rilis saat ini)
+- Tambah aksi hapus kartu (`DELETE /api/users/:userId/cards/:cardId`,
+  `deleteUserCard`) dan tukar/ganti nomor kartu (`PATCH .../cards/:cardId`
+  dengan `card_number`, `replaceUserCard`) dengan pencabutan master card dan
+  audit log (`user.card.delete`, `user.card.replace`).
+- Perbaiki mode impor CSV `overwrite` (`syncOverwriteCards` di
+  `user.import.service.js`) agar mengganti daftar kartu user sesuai CSV (termasuk
+  reaktivasi kartu `lost` via `reactivateUserCard` dan hapus kartu lama) tanpa
+  bentrok `CARD_LIMIT`, serta rapikan layout `UserCardsDialog.js`.
+- `package.json` `3.15.21`; APK tetap `1.5.2 (29)` (uji Waydroid memakai
+  `1.5.3 (30)`).
+- Verifikasi: `npm run format`, `npm run lint`, dan `npm run verify`
+  (`format:check`, `build:client`, `build:server:check`, `test:client` 105/105,
+  `test:server:unit` 124/124) lulus.
+
+### Ver 3 Rev 36 - 2026-11-27
 - Tambah dukungan kolom `card_number_2` pada ekspor CSV (`user-export-csv.js`,
   `secondaryCardNumber` di `user-cards.js`) dan impor CSV (`user-import-csv.js`,
   `UserImportDialog.js`, `user.import.service.js`, `bodyCardNumbers` di

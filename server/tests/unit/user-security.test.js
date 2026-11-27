@@ -2,9 +2,11 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   addUserCard,
+  deleteUserCard,
   editUser,
   markUserCardLost,
   reactivateUserCard,
+  replaceUserCard,
 } from "../../features/users/user.service.js";
 
 const USER_ID = "20000000-0000-4000-8000-000000000001";
@@ -129,6 +131,16 @@ const createMockExecute = ({ cardStatus = "lost" } = {}) => {
         rows: [{ id: CARD_ID, card_number: values[1], status: "active", lost_at: null }],
       };
     }
+    if (text.startsWith("UPDATE tbl_user_cards") && text.includes("SET card_number")) {
+      return {
+        rows: [{ id: CARD_ID, card_number: values[2], status: cardStatus, lost_at: null }],
+      };
+    }
+    if (text.startsWith("DELETE FROM tbl_user_cards")) {
+      return {
+        rows: [{ id: CARD_ID, card_number: "CARD-999", status: cardStatus, lost_at: null }],
+      };
+    }
     return { rows: [] };
   };
   return { execute, queries };
@@ -226,6 +238,18 @@ test("non-admin cannot mutate cards of ADMIN or SUPER_ADMIN accounts", async () 
       () => reactivateUserCard(targetId, CARD_ID, principal, { execute: reactivateMock.execute }),
       (error) => error.status === 403 && error.code === "FORBIDDEN",
     );
+
+    const replaceMock = createMockExecute({ cardStatus: "active" });
+    await assert.rejects(
+      () => replaceUserCard(targetId, CARD_ID, "NEW-CARD", principal, { execute: replaceMock.execute }),
+      (error) => error.status === 403 && error.code === "FORBIDDEN",
+    );
+
+    const deleteMock = createMockExecute({ cardStatus: "active" });
+    await assert.rejects(
+      () => deleteUserCard(targetId, CARD_ID, principal, { execute: deleteMock.execute }),
+      (error) => error.status === 403 && error.code === "FORBIDDEN",
+    );
   }
 });
 
@@ -239,5 +263,43 @@ test("reactivateUserCard does not elevate a regular user card to tbl_card_master
     queries.some((entry) => !/^SELECT\b/i.test(entry.text.trim()) && entry.text.includes("tbl_card_masters")),
     false,
     "reactivateUserCard must not touch tbl_card_masters",
+  );
+});
+
+test("replaceUserCard updates card number and revokes old master card", async () => {
+  const { execute, queries } = createMockExecute({ cardStatus: "active" });
+  const principal = { _id: ADMIN_ID, role: "ADMIN" };
+
+  const updated = await replaceUserCard(USER_ID, CARD_ID, "CARD-NEW", principal, { execute });
+  assert.equal(updated.card_number, "CARD-NEW");
+  assert.equal(
+    queries.some((entry) => entry.text.includes("DELETE FROM tbl_card_masters")),
+    true,
+  );
+
+  await assert.rejects(
+    () => replaceUserCard(USER_ID, CARD_ID, "   ", principal, { execute }),
+    (error) => error.status === 400 && error.code === "INVALID_CARD",
+  );
+});
+
+test("deleteUserCard deletes the card row and revokes master card", async () => {
+  const { execute, queries } = createMockExecute({ cardStatus: "active" });
+  const principal = { _id: ADMIN_ID, role: "ADMIN" };
+
+  const result = await deleteUserCard(USER_ID, CARD_ID, principal, { execute });
+  assert.deepEqual(result, { deleted: true, id: CARD_ID });
+  assert.equal(
+    queries.some((entry) => entry.text.startsWith("DELETE FROM tbl_user_cards")),
+    true,
+  );
+  assert.equal(
+    queries.some((entry) => entry.text.includes("DELETE FROM tbl_card_masters")),
+    true,
+  );
+
+  await assert.rejects(
+    () => replaceUserCard(USER_ID, CARD_ID, "   ", principal, { execute }),
+    (error) => error.status === 400 && error.code === "INVALID_CARD",
   );
 });

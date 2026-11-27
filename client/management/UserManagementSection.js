@@ -400,14 +400,23 @@ const UserManagementSection = () => {
         limitReached={cardsDialog.limitReached}
         cardNumber={cardsDialog.cardNumber}
         setCardNumber={cardsDialog.setCardNumber}
+        editingCardId={cardsDialog.editingCardId}
+        editingNumber={cardsDialog.editingNumber}
+        setEditingNumber={cardsDialog.setEditingNumber}
         formError={cardsDialog.formError}
         isAdding={cardsDialog.isAdding}
         isMarkingLost={cardsDialog.isMarkingLost}
         isReactivating={cardsDialog.isReactivating}
+        isReplacing={cardsDialog.isReplacing}
+        isDeleting={cardsDialog.isDeleting}
         onClose={cardsDialog.close}
         onAddCard={cardsDialog.submitCard}
         onMarkLost={cardsDialog.markLost}
         onReactivate={cardsDialog.reactivate}
+        onStartEdit={cardsDialog.startEdit}
+        onCancelEdit={cardsDialog.cancelEdit}
+        onSaveEdit={cardsDialog.saveEdit}
+        onDeleteCard={cardsDialog.deleteCard}
         t={t}
       />
 

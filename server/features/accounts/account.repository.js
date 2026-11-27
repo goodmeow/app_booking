@@ -371,6 +371,28 @@ export const setUserCardActive = async (cardId, execute = query) =>
     )
   ).rows[0] || null;
 
+export const updateUserCardNumber = async (userId, cardId, cardNumber, execute = query) =>
+  (
+    await execute(
+      `UPDATE tbl_user_cards
+   SET card_number = btrim($3),
+       updated_at = now()
+   WHERE _id = $1 AND user_id = $2
+   RETURNING _id AS id, card_number, status, lost_at`,
+      [cardId, userId, cardNumber],
+    )
+  ).rows[0] || null;
+
+export const deleteUserCardRow = async (userId, cardId, execute = query) =>
+  (
+    await execute(
+      `DELETE FROM tbl_user_cards
+   WHERE _id = $1 AND user_id = $2
+   RETURNING _id AS id, card_number, status, lost_at`,
+      [cardId, userId],
+    )
+  ).rows[0] || null;
+
 export const updatePassword = async (id, password, execute = query, mustChangePassword = false) =>
   (
     await execute(
