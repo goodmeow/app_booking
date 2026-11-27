@@ -52,21 +52,27 @@ const existingEmployees = async () => {
 
 const text = (value) => String(value ?? "").trim();
 
-export const importUsers = async ({ rows, mode = "skip" }, principal) => {
+const ALLOWED_MODES = ["skip", "overwrite", "update"];
+
+export const importUsers = async (
+  { rows, mode = "skip" },
+  principal,
+  { runTransaction = withTransaction, loadRoles = roleMap, loadExisting = existingEmployees } = {},
+) => {
   if (!isAdminRole(principal?.role)) throw forbidden();
   if (!Array.isArray(rows) || !rows.length) throw badRequest("INVALID_IMPORT", "The CSV has no data rows");
   if (rows.length > MAX_ROWS) throw badRequest("INVALID_IMPORT", `Maximum ${MAX_ROWS} rows per import`);
-  if (!["skip", "overwrite"].includes(mode)) throw badRequest("INVALID_IMPORT", "Mode must be skip or overwrite");
+  if (!ALLOWED_MODES.includes(mode)) throw badRequest("INVALID_IMPORT", "Mode must be skip, overwrite, or update");
 
-  const roles = await roleMap();
-  const existing = await existingEmployees();
+  const roles = await loadRoles();
+  const existing = await loadExisting();
   const seen = new Set();
   const result = { created: 0, updated: 0, skipped: 0, failed: 0, errors: [] };
 
   // The whole file is one unit of work, but a bad row must not discard the
   // good ones: each row runs in its own savepoint.
-  await withTransaction(async (client) => {
-    const execute = (text, params) => client.query(text, params);
+  await runTransaction(async (client) => {
+    const execute = (sqlText, params) => client.query(sqlText, params);
 
     for (let index = 0; index < rows.length; index += 1) {
       const row = rows[index] || {};
@@ -82,40 +88,58 @@ export const importUsers = async ({ rows, mode = "skip" }, principal) => {
 
         const name = text(row.name);
         const email = text(row.email);
-        if (!name || !email) throw badRequest("INVALID_USER", "name and email are required");
-        // A missing floor column means "leave the current floor alone"; an empty
-        // cell in an existing floor column means "clear the floor".
-        const floor = Object.hasOwn(row, "floor") ? text(row.floor) : undefined;
-
+        const cardNumber = text(row.card_number);
         const existingRow = existing.get(key) || null;
         const requestedRole = text(row.role).toLowerCase();
         const roleId = requestedRole ? roles.get(requestedRole) : existingRow?.role_id || roles.get("user");
         if (!roleId) throw badRequest("INVALID_ROLE", `Unknown role: ${row.role}`);
 
         if (existingRow) {
-          if (mode !== "overwrite") {
+          if (mode === "skip") {
             result.skipped += 1;
           } else {
             const adminRoleId = roles.get("admin");
             if (existingRow.role_id === adminRoleId && roleId !== adminRoleId) {
               await refuseLastAdminDemotion(execute, adminRoleId);
             }
-            await editUser(
-              existingRow._id,
-              {
-                name,
-                email,
-                employee_id: employeeId,
-                roleId,
-                ...(floor !== undefined ? { floor } : {}),
-                ...(text(row.card_number) ? { card_number: text(row.card_number) } : {}),
-              },
-              principal,
-              { execute },
-            );
+            if (mode === "overwrite") {
+              if (!name || !email) throw badRequest("INVALID_USER", "name and email are required");
+              // A missing floor column means "leave the current floor alone";
+              // an empty cell in an existing floor column means "clear the floor".
+              const floor = Object.hasOwn(row, "floor") ? text(row.floor) : undefined;
+              await editUser(
+                existingRow._id,
+                {
+                  name,
+                  email,
+                  employee_id: employeeId,
+                  roleId,
+                  ...(floor !== undefined ? { floor } : {}),
+                  ...(cardNumber ? { card_number: cardNumber } : {}),
+                },
+                principal,
+                { execute },
+              );
+            } else {
+              const rawFloor = text(row.floor);
+              await editUser(
+                existingRow._id,
+                {
+                  ...(name ? { name } : {}),
+                  ...(email ? { email } : {}),
+                  ...(requestedRole ? { roleId } : {}),
+                  ...(rawFloor ? { floor: rawFloor } : {}),
+                  ...(cardNumber ? { card_number: cardNumber } : {}),
+                },
+                principal,
+                { execute },
+              );
+            }
             result.updated += 1;
           }
         } else {
+          if (!name || !email) throw badRequest("INVALID_USER", "name and email are required");
+          const floor = Object.hasOwn(row, "floor") ? text(row.floor) : undefined;
           await createUser(
             {
               name,
@@ -125,7 +149,7 @@ export const importUsers = async ({ rows, mode = "skip" }, principal) => {
               ...(floor !== undefined ? { floor } : {}),
               password: DEFAULT_PASSWORD,
               must_change_password: true,
-              ...(text(row.card_number) ? { card_number: text(row.card_number) } : {}),
+              ...(cardNumber ? { card_number: cardNumber } : {}),
             },
             principal,
             { execute },

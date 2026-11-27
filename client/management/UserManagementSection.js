@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { Alert, Button, Card, Grid, Input, Select, Space, Table, Tag, Typography } from "antd";
-import { ClearOutlined, PlusOutlined } from "@ant-design/icons";
+import { ClearOutlined, DownloadOutlined, PlusOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
 import ConfirmDialog from "../components/common/ConfirmDialog.js";
 import PasswordDialog from "../components/common/PasswordDialog.js";
@@ -8,6 +8,7 @@ import FeedbackSnackbar from "../components/common/FeedbackSnackbar.js";
 import { EmptyState, ErrorState, LoadingState } from "../components/common/AsyncState.js";
 import { isAuthenticated } from "../auth/auth-helper.js";
 import { getApiError } from "../domain/api-error.js";
+import { formatUsersCsv } from "../domain/users/user-export-csv.js";
 import { hasFloor } from "./user-form.js";
 import { primaryCardNumber } from "./users/user-cards.js";
 import { filterUsers, roleLabel, ROLE_FILTER_ALL, ROLE_FILTER_OPTIONS } from "./users/user-filters.js";
@@ -199,6 +200,20 @@ const UserManagementSection = () => {
     { value: MASTER_FILTER_NO, label: t("users.masterNo") },
   ];
 
+  const handleExportCsv = () => {
+    if (!visibleUsers.length) return;
+    const csv = formatUsersCsv(visibleUsers);
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "users.csv";
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
   const hasLoadedUsers = !isLoading && (!isError || users.length > 0);
 
   return (
@@ -211,6 +226,9 @@ const UserManagementSection = () => {
           {t("users.title")}
         </Typography.Title>
         <Space>
+          <Button icon={<DownloadOutlined />} disabled={!visibleUsers.length} onClick={handleExportCsv}>
+            {t("users.exportButton")}
+          </Button>
           <Button onClick={() => setImportOpen(true)}>{t("users.importButton")}</Button>
           <Button type="primary" icon={<PlusOutlined />} onClick={formDialog.openCreate}>
             {t("users.add")}
@@ -251,13 +269,14 @@ const UserManagementSection = () => {
 
       {hasLoadedUsers && users.length > 0 ? (
         <Space style={{ width: "100%", marginBottom: 12 }} wrap>
-          <Input
+          <Input.Search
             allowClear
             value={search}
             placeholder={t("users.searchPlaceholder")}
             aria-label={t("users.searchLabel")}
             onChange={(event) => setSearch(event.target.value)}
-            style={{ width: 260 }}
+            onSearch={(value) => setSearch(value)}
+            style={{ width: 280 }}
           />
           <Select
             value={roleFilter}

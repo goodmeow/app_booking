@@ -25,10 +25,12 @@ Alur default setiap bump versi (wajib, bukan opsional):
    tes client, dan tes unit server.
 3. Naikkan versi, lalu tambah baris riwayat di bawah.
 
-## Posisi saat ini (Ver 3 Rev 34)
+## Posisi saat ini (Ver 3 Rev 35)
 
-- CMS + API: **Ver 3 Rev 34**, `package.json` `3.15.18`, ditampilkan di footer
-  semua halaman CMS (dari package.json). Rev 34 menutup 19 temuan audit
+- CMS + API: **Ver 3 Rev 35**, `package.json` `3.15.19`, ditampilkan di footer
+  semua halaman CMS (dari package.json). Rev 35 menambah ekspor CSV pengguna
+  (kompatibel dengan format impor), mode impor `update` (pembaruan parsial),
+  dan pencarian nomor kartu di tab Manajemen Pengguna. Rev 34 menutup 19 temuan audit
   keamanan di seluruh modul auth, kiosk, users, events, rooms, settings,
   socket, config, dan deploy (systemd/nginx/provisioning). Rev 33 menyelesaikan perbaikan UX High
   + Medium di seluruh halaman CMS (laporan, header, kalender, dan manajemen).
@@ -95,7 +97,17 @@ Alur default setiap bump versi (wajib, bukan opsional):
 
 ## Riwayat
 
-### Ver 3 Rev 34 - 2026-11-27 (rilis saat ini)
+### Ver 3 Rev 35 - 2026-11-27 (rilis saat ini)
+- Tambah ekspor CSV pengguna (`user-export-csv.js`, tombol Export CSV di
+  `UserManagementSection.js`), mode impor parsial `update`
+  (`user.import.service.js`, `user-import-csv.js`, `UserImportDialog.js`),
+  dan pencarian termasuk nomor kartu (`user-filters.js`, i18n `en`/`id`).
+- `package.json` `3.15.19`; APK tetap `1.5.2 (29)`.
+- Verifikasi: `npm run lint` dan `npm run verify` (`format:check`,
+  `build:client`, `build:server:check`, `test:client` 105/105,
+  `test:server:unit` 120/120) lulus.
+
+### Ver 3 Rev 34 - 2026-11-27
 - Remediasi 19 temuan audit keamanan lintas modul (`auth`, `kiosk`, `users`,
   `events`, `rooms`, `settings`, `socket`, `config`, dan `deploy`), termasuk
   4 suite unit test keamanan baru di `server/tests/unit/`.

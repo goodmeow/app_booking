@@ -61,13 +61,13 @@ const HEADER_ALIASES = {
   card: "card_number",
 };
 
-export const parseUserCsv = (input) => {
+export const parseUserCsv = (input, { mode = "skip" } = {}) => {
   const records = parseRecords(input).filter((record) => record.some((cell) => String(cell).trim() !== ""));
   if (!records.length) throw new Error("CSV is empty");
 
   const headers = records[0].map(normalizeHeader);
   const mapped = headers.map((header) => HEADER_ALIASES[header] || header);
-  const required = ["employee_id", "name", "email"];
+  const required = mode === "update" ? ["employee_id"] : ["employee_id", "name", "email"];
   const missing = required.filter((field) => !mapped.includes(field));
   if (missing.length) throw new Error(`Missing columns: ${missing.join(", ")}`);
 

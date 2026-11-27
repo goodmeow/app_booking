@@ -1,5 +1,6 @@
 import { ROLE_IDS, ROLE_LABELS, ROLE_OPTIONS } from "../../domain/roles.js";
 import { hasFloor } from "../user-form.js";
+import { userCards } from "./user-cards.js";
 
 // The role filter needs a value that can never collide with a role id.
 export const ROLE_FILTER_ALL = "all";
@@ -10,7 +11,9 @@ const normalizeText = (value) =>
     .toLowerCase();
 
 const searchableText = (user) =>
-  [user?.name, user?.email, user?.employee_id].map((value) => String(value ?? "").toLowerCase()).join(" ");
+  [user?.name, user?.email, user?.employee_id, user?.card_number, ...userCards(user).map((card) => card?.card_number)]
+    .map((value) => String(value ?? "").toLowerCase())
+    .join(" ");
 
 // The filter also offers the fixed super admin, while the user form only
 // offers the assignable roles.

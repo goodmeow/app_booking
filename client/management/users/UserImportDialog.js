@@ -11,6 +11,7 @@ const UserImportDialog = ({ open, onClose, onImported }) => {
   const { t } = useTranslation(["management", "common"]);
   const [importUsers, { isLoading }] = useImportUsersMutation();
   const [rows, setRows] = useState([]);
+  const [rawCsv, setRawCsv] = useState("");
   const [fileName, setFileName] = useState("");
   const [mode, setMode] = useState("skip");
   const [error, setError] = useState("");
@@ -18,6 +19,7 @@ const UserImportDialog = ({ open, onClose, onImported }) => {
 
   const reset = () => {
     setRows([]);
+    setRawCsv("");
     setFileName("");
     setMode("skip");
     setError("");
@@ -30,19 +32,31 @@ const UserImportDialog = ({ open, onClose, onImported }) => {
     onClose?.();
   };
 
+  const parseRawCsv = (text, targetMode) => {
+    try {
+      setRows(parseUserCsv(text, { mode: targetMode }));
+      setError("");
+    } catch (reason) {
+      setRows([]);
+      setError(reason.message || t("users.importParseError"));
+    }
+  };
+
   const pickFile = async (file) => {
     setError("");
     setResult(null);
     if (!file) return;
-    try {
-      const parsed = parseUserCsv(await file.text());
-      setRows(parsed);
-      setFileName(file.name);
-    } catch (reason) {
-      setRows([]);
-      setFileName("");
-      setError(reason.message || t("users.importParseError"));
-    }
+    const text = await file.text();
+    setRawCsv(text);
+    setFileName(file.name);
+    parseRawCsv(text, mode);
+  };
+
+  const handleModeChange = (nextMode) => {
+    setMode(nextMode);
+    setResult(null);
+    if (!rawCsv) return;
+    parseRawCsv(rawCsv, nextMode);
   };
 
   const submit = async () => {
@@ -97,8 +111,9 @@ const UserImportDialog = ({ open, onClose, onImported }) => {
             options={[
               { value: "skip", label: t("users.importSkip") },
               { value: "overwrite", label: t("users.importOverwrite") },
+              { value: "update", label: t("users.importUpdate") },
             ]}
-            onChange={setMode}
+            onChange={handleModeChange}
           />
           <Typography.Text type="secondary">{t("users.importModeHelp")}</Typography.Text>
         </div>
