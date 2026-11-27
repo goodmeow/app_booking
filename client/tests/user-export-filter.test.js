@@ -48,7 +48,10 @@ test("formatUsersCsv produces RFC-4180 CSV compatible with parseUserCsv", () => 
       email: "jane@example.test",
       role_id: ROLE_IDS.ADMIN,
       floors: ["1", "2"],
-      cards: [{ card_number: "CARD-001", status: "active" }],
+      cards: [
+        { card_number: "CARD-001", status: "active" },
+        { card_number: "CARD-001B", status: "active" },
+      ],
     },
     {
       employee_id: "EMP-002",
@@ -69,10 +72,10 @@ test("formatUsersCsv produces RFC-4180 CSV compatible with parseUserCsv", () => 
 
   const csv = formatUsersCsv(users);
   const lines = csv.split("\r\n");
-  assert.equal(lines[0], "employee_id,name,email,role,floor,card_number");
-  assert.equal(lines[1], 'EMP-001,"Doe, ""Jane""",jane@example.test,admin,"1,2",CARD-001');
-  assert.equal(lines[2], "EMP-002,Budi,budi@example.test,receptionist,3,CARD-002");
-  assert.equal(lines[3], "EMP-003,Sari,sari@example.test,user,,");
+  assert.equal(lines[0], "employee_id,name,email,role,floor,card_number,card_number_2");
+  assert.equal(lines[1], 'EMP-001,"Doe, ""Jane""",jane@example.test,admin,"1,2",CARD-001,CARD-001B');
+  assert.equal(lines[2], "EMP-002,Budi,budi@example.test,receptionist,3,CARD-002,");
+  assert.equal(lines[3], "EMP-003,Sari,sari@example.test,user,,,");
 
   const reparsed = parseUserCsv(csv);
   assert.equal(reparsed.length, 3);
@@ -81,4 +84,5 @@ test("formatUsersCsv produces RFC-4180 CSV compatible with parseUserCsv", () => 
   assert.equal(reparsed[0].role, "admin");
   assert.equal(reparsed[0].floor, "1,2");
   assert.equal(reparsed[0].card_number, "CARD-001");
+  assert.equal(reparsed[0].card_number_2, "CARD-001B");
 });

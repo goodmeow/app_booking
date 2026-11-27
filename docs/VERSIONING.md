@@ -25,10 +25,12 @@ Alur default setiap bump versi (wajib, bukan opsional):
    tes client, dan tes unit server.
 3. Naikkan versi, lalu tambah baris riwayat di bawah.
 
-## Posisi saat ini (Ver 3 Rev 35)
+## Posisi saat ini (Ver 3 Rev 36)
 
-- CMS + API: **Ver 3 Rev 35**, `package.json` `3.15.19`, ditampilkan di footer
-  semua halaman CMS (dari package.json). Rev 35 menambah ekspor CSV pengguna
+- CMS + API: **Ver 3 Rev 36**, `package.json` `3.15.20`, ditampilkan di footer
+  semua halaman CMS (dari package.json). Rev 36 menambah dukungan 2 kartu
+  (`card_number_2`) pada ekspor CSV dan impor CSV pengguna (`createUser`,
+  `editUser`, `update`/`overwrite`). Rev 35 menambah ekspor CSV pengguna
   (kompatibel dengan format impor), mode impor `update` (pembaruan parsial),
   dan pencarian nomor kartu di tab Manajemen Pengguna. Rev 34 menutup 19 temuan audit
   keamanan di seluruh modul auth, kiosk, users, events, rooms, settings,
@@ -97,7 +99,17 @@ Alur default setiap bump versi (wajib, bukan opsional):
 
 ## Riwayat
 
-### Ver 3 Rev 35 - 2026-11-27 (rilis saat ini)
+### Ver 3 Rev 36 - 2026-11-27 (rilis saat ini)
+- Tambah dukungan kolom `card_number_2` pada ekspor CSV (`user-export-csv.js`,
+  `secondaryCardNumber` di `user-cards.js`) dan impor CSV (`user-import-csv.js`,
+  `UserImportDialog.js`, `user.import.service.js`, `bodyCardNumbers` di
+  `user.service.js`) untuk user dengan maksimal 2 kartu aktif.
+- `package.json` `3.15.20`; APK tetap `1.5.2 (29)`.
+- Verifikasi: `npm run lint` dan `npm run verify` (`format:check`,
+  `build:client`, `build:server:check`, `test:client` 105/105,
+  `test:server:unit` 121/121) lulus.
+
+### Ver 3 Rev 35 - 2026-11-27
 - Tambah ekspor CSV pengguna (`user-export-csv.js`, tombol Export CSV di
   `UserManagementSection.js`), mode impor parsial `update`
   (`user.import.service.js`, `user-import-csv.js`, `UserImportDialog.js`),

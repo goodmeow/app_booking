@@ -5,7 +5,7 @@ import { getApiError } from "../../domain/api-error.js";
 import { parseUserCsv } from "../../domain/users/user-import-csv.js";
 import { useImportUsersMutation } from "../../redux/services/users.js";
 
-const TEMPLATE = "employee_id,name,email,role,floor,card_number";
+const TEMPLATE = "employee_id,name,email,role,floor,card_number,card_number_2";
 
 const UserImportDialog = ({ open, onClose, onImported }) => {
   const { t } = useTranslation(["management", "common"]);

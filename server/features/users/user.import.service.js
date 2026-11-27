@@ -52,6 +52,15 @@ const existingEmployees = async () => {
 
 const text = (value) => String(value ?? "").trim();
 
+const cardPayload = (row) => {
+  const cardNumber = text(row.card_number);
+  const cardNumber2 = text(row.card_number_2);
+  return {
+    ...(cardNumber ? { card_number: cardNumber } : {}),
+    ...(cardNumber2 ? { card_number_2: cardNumber2 } : {}),
+  };
+};
+
 const ALLOWED_MODES = ["skip", "overwrite", "update"];
 
 export const importUsers = async (
@@ -88,7 +97,7 @@ export const importUsers = async (
 
         const name = text(row.name);
         const email = text(row.email);
-        const cardNumber = text(row.card_number);
+        const cards = cardPayload(row);
         const existingRow = existing.get(key) || null;
         const requestedRole = text(row.role).toLowerCase();
         const roleId = requestedRole ? roles.get(requestedRole) : existingRow?.role_id || roles.get("user");
@@ -115,7 +124,7 @@ export const importUsers = async (
                   employee_id: employeeId,
                   roleId,
                   ...(floor !== undefined ? { floor } : {}),
-                  ...(cardNumber ? { card_number: cardNumber } : {}),
+                  ...cards,
                 },
                 principal,
                 { execute },
@@ -129,7 +138,7 @@ export const importUsers = async (
                   ...(email ? { email } : {}),
                   ...(requestedRole ? { roleId } : {}),
                   ...(rawFloor ? { floor: rawFloor } : {}),
-                  ...(cardNumber ? { card_number: cardNumber } : {}),
+                  ...cards,
                 },
                 principal,
                 { execute },
@@ -149,7 +158,7 @@ export const importUsers = async (
               ...(floor !== undefined ? { floor } : {}),
               password: DEFAULT_PASSWORD,
               must_change_password: true,
-              ...(cardNumber ? { card_number: cardNumber } : {}),
+              ...cards,
             },
             principal,
             { execute },

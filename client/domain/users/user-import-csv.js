@@ -59,6 +59,9 @@ const HEADER_ALIASES = {
   floor: "floor",
   card_number: "card_number",
   card: "card_number",
+  card_number_2: "card_number_2",
+  card_2: "card_number_2",
+  card2: "card_number_2",
 };
 
 export const parseUserCsv = (input, { mode = "skip" } = {}) => {

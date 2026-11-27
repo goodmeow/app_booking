@@ -337,10 +337,21 @@ export const getUser = async (id, principal, { manageUsers = false } = {}) => {
   return visibleAccount(user, principal, { manageUsers });
 };
 
-// The legacy single card field is still accepted from older CMS builds and is
-// registered as a card of the user, so a form that was not updated yet cannot
-// create an account without door access.
-const legacyCardNumber = (body) => String(body.card_number ?? "").trim();
+// Collects distinct non-empty card numbers from card_number and card_number_2
+// so profile creation and CSV import can register up to two cards together.
+const bodyCardNumbers = (body) => {
+  const seen = new Set();
+  const cards = [];
+  for (const raw of [body?.card_number, body?.card_number_2]) {
+    const value = String(raw ?? "").trim();
+    if (!value) continue;
+    const key = value.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    cards.push(value);
+  }
+  return cards;
+};
 
 const hasCardNumber = (cards, cardNumber) =>
   cards.some((card) => card.card_number.trim().toLowerCase() === cardNumber.toLowerCase());
@@ -367,7 +378,7 @@ export const createUser = async (body, principal, { execute: providedExecute } =
     throw badRequest("INVALID_USER", "must_change_password must be a boolean");
   }
   const employeeId = normalizedEmployeeId(body.employee_id, { required: true });
-  const cardNumber = legacyCardNumber(body);
+  const cardNumbers = bodyCardNumbers(body);
   const floors = normalizedFloorList(body.floors ?? (body.floor ? [body.floor] : []));
   const floor = floors.includes("all") ? "all" : floors[0] || null;
   const passwordHash = await bcrypt.hash(validatedPassword(body.password), 12);
@@ -391,9 +402,11 @@ export const createUser = async (body, principal, { execute: providedExecute } =
         },
         execute,
       );
-      if (cardNumber) {
+      for (const cardNumber of cardNumbers) {
         await addUserCard(user._id, cardNumber, { execute, principal });
-        if (body.master_card === true) await setMasterCard(cardNumber, true, principal?._id, execute);
+      }
+      if (cardNumbers[0] && body.master_card === true) {
+        await setMasterCard(cardNumbers[0], true, principal?._id, execute);
       }
       const fullUser = await findAccountById(user._id, "employee", execute);
       await writeAudit(
@@ -402,7 +415,7 @@ export const createUser = async (body, principal, { execute: providedExecute } =
           action: "user.create",
           entityType: "user",
           entityId: user._id,
-          newValues: { ...auditUserValues(fullUser), ...(cardNumber ? { card: cardNumber } : {}) },
+          newValues: { ...auditUserValues(fullUser), ...(cardNumbers.length ? { card: cardNumbers.join(", ") } : {}) },
         },
         execute,
       );
@@ -466,33 +479,37 @@ export const editUser = async (id, body, principal, { execute } = {}) => {
       values.floors = floor ? [floor] : [];
     }
   }
-  const cardNumber = isAdmin ? legacyCardNumber(safeBody) : "";
+  const cardNumbers = isAdmin ? bodyCardNumbers(safeBody) : [];
+  const primaryCard = cardNumbers[0] || "";
   const before = target;
-  let cardAdded = false;
+  const addedCards = [];
   try {
     const user = await updateAccount(id, values, "employee", execute);
     if (!user || user.type !== "employee") throw notFound("User not found");
-    // Existing cards are never removed by a profile update. A new number is
-    // registered as another card; a number the user already holds is a no-op so
+    // Existing cards are never removed by a profile update. New numbers are
+    // registered as additional cards; a number the user already holds is a no-op so
     // resubmitting the old form does not fail.
-    if (cardNumber) {
+    if (cardNumbers.length) {
       const cards = await listUserCards(id, execute);
-      if (!hasCardNumber(cards, cardNumber)) {
-        await addUserCard(id, cardNumber, { execute, principal });
-        cardAdded = true;
+      for (const cardNumber of cardNumbers) {
+        if (!hasCardNumber(cards, cardNumber)) {
+          const added = await addUserCard(id, cardNumber, { execute, principal });
+          cards.push(added);
+          addedCards.push(cardNumber);
+        }
       }
-      if (body.master_card === true) {
+      if (primaryCard && body.master_card === true) {
         // A lost card must not be put back on the door master list by editing
         // the profile. Only an active card of this user may be a master card.
         const activeCard = (await listUserCards(id, execute)).find(
-          (card) => card.status === "active" && card.card_number.trim().toLowerCase() === cardNumber.toLowerCase(),
+          (card) => card.status === "active" && card.card_number.trim().toLowerCase() === primaryCard.toLowerCase(),
         );
         if (!activeCard) {
           throw badRequest("INVALID_CARD", "Only an active card can be marked as a master card");
         }
       }
-      if (body.master_card !== undefined) {
-        await setMasterCard(cardNumber, body.master_card === true, principal._id, execute);
+      if (primaryCard && body.master_card !== undefined) {
+        await setMasterCard(primaryCard, body.master_card === true, principal._id, execute);
       }
     }
     const after = await findAccountById(id, "employee", execute);
@@ -510,26 +527,26 @@ export const editUser = async (id, body, principal, { execute } = {}) => {
         execute,
       );
     }
-    if (cardAdded) {
+    for (const addedCard of addedCards) {
       await writeAudit(
         {
           principal,
           action: "user.card.add",
           entityType: "user",
           entityId: id,
-          newValues: { card: cardNumber },
+          newValues: { card: addedCard },
         },
         execute,
       );
     }
-    if (isAdmin && cardNumber && safeBody.master_card !== undefined) {
+    if (isAdmin && primaryCard && safeBody.master_card !== undefined) {
       await writeAudit(
         {
           principal,
           action: "user.card.master",
           entityType: "user",
           entityId: id,
-          newValues: { card: cardNumber, enabled: safeBody.master_card === true },
+          newValues: { card: primaryCard, enabled: safeBody.master_card === true },
         },
         execute,
       );

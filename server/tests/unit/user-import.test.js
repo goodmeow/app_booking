@@ -202,3 +202,34 @@ test("importUsers update mode still blocks demoting the last active admin", asyn
   assert.equal(result.failed, 1);
   assert.equal(result.errors[0].code, "LAST_ADMIN");
 });
+
+test("importUsers supports card_number and card_number_2 and enforces the two-card limit", async () => {
+  const { cardsByUser, deps } = createHarness();
+  const principal = { _id: ADMIN_ID, role: "ADMIN" };
+
+  const first = await importUsers(
+    {
+      mode: "update",
+      rows: [{ employee_id: "EMP-100", card_number: "OLD-CARD", card_number_2: "SECOND-CARD" }],
+    },
+    principal,
+    deps,
+  );
+  assert.deepEqual(first, { created: 0, updated: 1, skipped: 0, failed: 0, errors: [] });
+  assert.deepEqual(
+    cardsByUser.get(USER_ID).map((card) => card.card_number),
+    ["OLD-CARD", "SECOND-CARD"],
+  );
+
+  const third = await importUsers(
+    {
+      mode: "update",
+      rows: [{ employee_id: "EMP-100", card_number_2: "THIRD-CARD" }],
+    },
+    principal,
+    deps,
+  );
+  assert.equal(third.updated, 0);
+  assert.equal(third.failed, 1);
+  assert.equal(third.errors[0].code, "CARD_LIMIT");
+});

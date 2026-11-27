@@ -21,12 +21,13 @@ test("requires employee_id, name, and email columns in skip and overwrite modes"
   assert.throws(() => parseUserCsv(""), /CSV is empty/);
 });
 
-test("requires only employee_id in update mode", () => {
-  const rows = parseUserCsv("employee_id,floor,card_number\nEMP-001,2,998877\n", { mode: "update" });
+test("requires only employee_id in update mode and maps card_number_2 aliases", () => {
+  const rows = parseUserCsv("employee_id,floor,card_number,card2\nEMP-001,2,998877,112233\n", { mode: "update" });
   assert.equal(rows.length, 1);
   assert.equal(rows[0].employee_id, "EMP-001");
   assert.equal(rows[0].floor, "2");
   assert.equal(rows[0].card_number, "998877");
+  assert.equal(rows[0].card_number_2, "112233");
   assert.equal(rows[0].name, undefined);
   assert.equal(rows[0].email, undefined);
   assert.throws(() => parseUserCsv("floor\n2\n", { mode: "update" }), /Missing columns: employee_id/);

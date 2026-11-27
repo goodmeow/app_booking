@@ -1,7 +1,7 @@
 import { ROLE_IDS } from "../roles.js";
-import { primaryCardNumber } from "../../management/users/user-cards.js";
+import { primaryCardNumber, secondaryCardNumber } from "../../management/users/user-cards.js";
 
-const CSV_HEADERS = ["employee_id", "name", "email", "role", "floor", "card_number"];
+const CSV_HEADERS = ["employee_id", "name", "email", "role", "floor", "card_number", "card_number_2"];
 
 const ROLE_NAMES = {
   [ROLE_IDS.ADMIN]: "admin",
@@ -34,6 +34,7 @@ const formatUserRow = (user) => [
   ROLE_NAMES[user?.role_id] ?? "",
   formatFloors(user),
   primaryCardNumber(user),
+  secondaryCardNumber(user),
 ];
 
 // Formats users into RFC-4180 CSV compatible with parseUserCsv for re-import.
