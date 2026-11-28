@@ -185,3 +185,14 @@ sebelum membuka installer.
   Satu siklus polling gagal tidak lagi langsung OFFLINE: status terakhir
   dipertahankan, retry 5 detik, OFFLINE setelah 3 siklus gagal, dan request
   dibatalkan setelah 10 detik. Paket distribusi 21531919 byte, SHA-256 `7de03884aa68a03bff4e52b198b5b9fe635ab74ffad6e982d6875bebf1f3ef77`.
+
+- 2026-11-28: naik 1.5.9 (versionCode 36)—build `1.5.9-36-6a61885`.
+  Simulasi relay dev (`MOCK_RELAY_ONLINE`) dimatikan agar tombol pintu hanya
+  aktif saat CH340 terdeteksi. Tombol **Buka pintu** dibuat kotak
+  besar di tengah dan sejajar dengan baris aksi hijau; badge mode pintu dan
+  toggle di tablet dihapus karena aturan akses kini per jadwal di server.
+  Baris status/versi pindah ke atas jam dan menampilkan tombol
+  **Update x.y.z** bila manifest lebih baru, sehingga pembaruan OTA bisa
+  dimulai tanpa membuka menu tablet. Paket distribusi 21.553.648 byte,
+  SHA-256
+  `9d0b2ac46b45976d5e7f1bef07f3d3b87c44784fb9c92855e0976a7347aee153`.

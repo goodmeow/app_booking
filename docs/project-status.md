@@ -1,16 +1,16 @@
 # Status Proyek RoomBooking
 
-Snapshot: **2026-11-23, WIB** untuk versi dan lingkungan; skor kesiapan masih
-penilaian **2026-10-30** (lihat tabel di bawah). Angka kesiapan adalah penilaian
-berbobot, bukan metrik otomatis.
+Snapshot versi: **2026-11-28, WIB**; status lingkungan UAT: deploy terakhir
+**2026-11-23**. Skor kesiapan masih penilaian **2026-10-30** (lihat tabel di
+bawah). Angka kesiapan adalah penilaian berbobot, bukan metrik otomatis.
 
 ## Versi dan akses
 
 | Item | Nilai |
 |---|---|
-| CMS/API | **3.15.17** (Ver 3 Rev 33) |
-| APK kiosk | **1.5.2 (29)** |
-| Rilis app | **`fea8925`** (2026-11-23) |
+| CMS/API | **3.15.22** (Ver 3 Rev 38) |
+| APK kiosk | **1.5.9 (36)** |
+| Deploy UAT terakhir | **`fea8925`** (2026-11-23) |
 | Migrasi terakhir | `031_events_period_index.sql` |
 | UAT local test bed | `http://127.0.0.1:8082` — app/web/db sehat, menyajikan CMS 3.15.17 |
 | UAT live | `http://<uat-host>:8082` — app/web/db sehat, menyajikan CMS 3.15.17 |
@@ -18,7 +18,7 @@ berbobot, bukan metrik otomatis.
 | Database | `360booking` (PostgreSQL 16 di stack Docker UAT) |
 | Commit rilis 3.12.1 (historis) | `69fc547` + `3.12.0` (bump) + `ec6baac` + `5509fe8` + `c43be28` + `45785a5` + `60af46e` + `6452b7c` + `4f463fb` + `26691c8` + `1ee10c7` + `3b9f623` + `6cb0704` + `0d17a4f` |
 | Commit dasar app (historis) | `9eb8c37` + `37cebaa` + `678ab49` |
-| Commit kiosk | `1d36ebf` (APK 1.5.2 build tag `1.5.2-29-1d36ebf`) |
+| Commit kiosk | `6a61885` (APK 1.5.9, build `1.5.9-36-6a61885`) |
 | Commit clean | snapshot `clean` terbaru (sinkron dengan master) |
 | Commit artefak REA | `f266e33` (`app_360booking`) |
 
@@ -42,7 +42,7 @@ berbobot, bukan metrik otomatis.
 
 ## Sudah selesai
 
-- CMS/API 3.15.17 (Ver 3 Rev 33), APK 1.5.2 (29), branding upload, week start,
+- CMS/API 3.15.22 (Ver 3 Rev 38), APK 1.5.9 (36), branding upload, week start,
   backup settings.
 - **Resepsionis**: tombol Edit/Batalkan mengikuti flag `can_mutate`; meeting
   karyawan di lantai akses resepsionis bisa dibatalkan.
@@ -54,8 +54,10 @@ berbobot, bukan metrik otomatis.
   dipegang, dan log audit untuk role/lantai/kartu/pengaturan/akses
   (endpoint `/api/access/*` dan `/api/audit` hanya untuk Super Admin).
 - **Distribusi APK**: halaman `/apk/index.html` + `kiosk-release.apk` current
-  (paket **1.5.2 (29)**, build tag `1.5.2-29-1d36ebf`); ukuran dan SHA-256
-  terbaru ada di riwayat `public/apk/README.md`; copy kiosk netral "Siap
+  (paket **1.5.9 (36)**, build `1.5.9-36-6a61885`, commit kioskapp `6a61885`,
+  2026-11-28; 21.553.648 byte, SHA-256
+  `9d0b2ac46b45976d5e7f1bef07f3d3b87c44784fb9c92855e0976a7347aee153`);
+  riwayat lengkap di `public/apk/README.md`; copy kiosk netral "Siap
   digunakan / Belum ada jadwal berikutnya".
 - **UAT berjalan sebagai stack Docker Compose di VM Linux**: UAT local test bed
   `http://127.0.0.1:8082` dan UAT live `http://<uat-host>:8082` sama-sama
@@ -119,7 +121,7 @@ berbobot, bukan metrik otomatis.
   `/apk/kiosk-release.apk` 200 (port 8082).
 - [x] Setup admin + impor user bersih di DB UAT; akun meeting room dibuat.
 - [x] Tablet dipairing ke server UAT, footer `v1.4.4 (25) · CMS 3.12.0`
-  (historis; sekarang `v1.5.2 (29) · CMS 3.15.17`).
+  (historis; sekarang `v1.5.9 (36) · CMS 3.15.22`).
 - [x] Akses pintu end-to-end: APK → `/api` validasi kartu 200 → CH340 relay
   di tablet → klik relay fisik.
 - [x] Akses per peran: `super_admin` dari `/setup`, matrix menu per peran,
@@ -147,6 +149,12 @@ berbobot, bukan metrik otomatis.
   menu, 401, drawer, editor, management) lulus verify (client 102/102, unit
   98/98), dideploy ke UAT local + UAT live 2026-11-23, commit `fea8925`; APK
   tetap 1.5.2 (29).
+- [x] Rilis **3.15.22 (Ver 3 Rev 38)** dan APK kiosk **1.5.9 (36)** —
+  2026-11-28, commit kioskapp `6a61885`; tombol Buka pintu, status/versi di
+  atas jam, dan Update inline. Jalur OTA 1.5.8 (35) -> 1.5.9 (36) sudah
+  diuji di Waydroid; artefak final dibangun ulang dengan simulasi relay
+  dimatikan dan diuji on-device (tombol pintu tidak muncul tanpa CH340).
+  Server dan migrasi tidak berubah.
 
 ## Sisa pekerjaan kita
 

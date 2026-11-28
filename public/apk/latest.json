@@ -1,8 +1,8 @@
 {
-  "versionCode": 30,
-  "versionName": "1.5.3",
+  "versionCode": 36,
+  "versionName": "1.5.9",
   "url": "/apk/kiosk-release.apk",
-  "sha256": "b58c79e3509d6d786214a85f34cf5a4cb41b2baefa84fa37c276217ffa139b59",
+  "sha256": "9d0b2ac46b45976d5e7f1bef07f3d3b87c44784fb9c92855e0976a7347aee153",
   "mandatory": false,
-  "notes": "Perbaikan UX kiosk: kontras overlay, guard ubah ruangan & selesai, timeout prompt kartu NFC, fallback string lengkap, dan kontrol LED."
+  "notes": "Tombol Buka pintu lebih besar dan sejajar baris aksi; status/versi di atas jam dengan tombol Update inline. Simulasi relay dev dimatikan sehingga pintu hanya aktif bila CH340 terdeteksi."
 }

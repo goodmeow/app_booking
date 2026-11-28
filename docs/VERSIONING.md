@@ -25,10 +25,12 @@ Alur default setiap bump versi (wajib, bukan opsional):
    tes client, dan tes unit server.
 3. Naikkan versi, lalu tambah baris riwayat di bawah.
 
-## Posisi saat ini (Ver 3 Rev 37)
+## Posisi saat ini (Ver 3 Rev 38)
 
-- CMS + API: **Ver 3 Rev 37**, `package.json` `3.15.21`, ditampilkan di footer
-  semua halaman CMS (dari package.json). Rev 37 menambah fitur hapus kartu
+- CMS + API: **Ver 3 Rev 38**, `package.json` `3.15.22`, ditampilkan di footer
+  semua halaman CMS (dari package.json). Rev 38 menandai rilis APK kiosk
+  **1.5.9 (36)** dan tidak mengubah server maupun migrasi. Rev 37 menambah
+  fitur hapus kartu
   (`DELETE /api/users/:userId/cards/:cardId`) dan tukar nomor kartu
   (`PATCH .../cards/:cardId` dengan `card_number`), merapikan dialog kartu,
   serta memperbaiki mode impor CSV `overwrite` agar mengganti daftar kartu
@@ -50,28 +52,30 @@ Alur default setiap bump versi (wajib, bukan opsional):
   mati). Rev 16 di dalamnya: rilis booking no-show yang transaksional, 28
   fungsi PL/pgSQL legacy dihapus, `/apk/index.html` membaca `latest.json`, dan
   APK RustDesk dihapus. Detail di riwayat 2026-11-23.
-- APK kiosk: **tidak berubah di Rev 16/17** — tetap `versionName 1.5.0 /
-  versionCode 27`, tidak perlu rebuild atau tebar ulang. Footer kios menampilkan
-  versi APK + **versi CMS** (`v1.5.0 (27) · CMS 3.15.17`). Build membawa pill `TERSEDIA` 44 px, copy
-  netral **Siap digunakan / Belum ada jadwal berikutnya**, dan context kiosk
-  yang aman. Kiosk memeriksa `/apk/latest.json` tiap 6 jam; bila ada versi
-  lebih baru, operator menekan tombol Update, APK diunduh, SHA-256 dan
-  signature diverifikasi, lalu installer Android dibuka. Layar kuning
-  *upcoming* memakai judul dan countdown lebih ringkas plus jarak tombol aksi,
-  sehingga tombol tidak menabrak teks di atasnya. Resepsionis dapat
-  membatalkan/mengubah meeting karyawan di lantai yang menjadi aksesnya; CMS
-  memakai flag `can_mutate` dari server agar tombol Edit/Batalkan konsisten
-  dengan izin backend. Menu tablet (ketuk jam lima kali) punya tombol
-  **Cek update**; bila manifest lebih baru, tombol berubah menjadi kuning
-  **Perbarui**. Di sampingnya ada tombol **Tentang** yang membuka versi
-  aplikasi, versi CMS, dan lisensi pustaka APK.
-- APK kiosk **saat ini `1.5.2 (29)`**, ditebar ke UAT 2026-11-11 (SHA-256 di
-  riwayat Rev 32); footer tablet menampilkan `v1.5.2 (29)` + versi CMS yang
-  disajikan server. Bullet di atas menggambarkan keadaan Rev 16/17
-  (`1.5.0 / 27`). Repo kioskapp juga memuat patch review `b5f2f56`
-  (2026-11-23) yang **belum dipaketkan dan belum ditebar**; versi kiosk tidak
-  berubah. Rilis face berikutnya tetap **`1.6.1 (30)`**. Detail di riwayat
-  Rev 33.
+- APK kiosk: **1.5.9 (36)** (2026-11-28, commit kioskapp `6a61885`), ditebar
+  di `public/apk/kiosk-release.apk`: 21.553.648 byte, SHA-256
+  `9d0b2ac46b45976d5e7f1bef07f3d3b87c44784fb9c92855e0976a7347aee153`.
+  Footer tablet menampilkan versi APK + versi CMS yang disajikan server
+  (`v1.5.9 (36) · CMS 3.15.22` pada rilis ini). Build membawa tombol
+  **Buka pintu** kotak besar di tengah yang sejajar dengan baris aksi hijau;
+  baris status/versi pindah ke atas jam dengan tombol **Update** inline
+  sehingga OTA bisa dimulai tanpa membuka menu tablet. Badge mode pintu dan
+  toggle di tablet dihapus karena aturan akses kini per jadwal di server.
+  Build tetap membawa pill `TERSEDIA` 44 px, copy netral **Siap digunakan /
+  Belum ada jadwal berikutnya**, dan context kiosk yang aman. Kiosk memeriksa
+  `/apk/latest.json` tiap 6 jam; bila ada versi lebih baru, APK diunduh,
+  SHA-256 dan signature diverifikasi, lalu installer Android dibuka. Layar
+  kuning *upcoming* memakai judul dan countdown lebih ringkas plus jarak
+  tombol aksi, sehingga tombol tidak menabrak teks di atasnya. Resepsionis
+  dapat membatalkan/mengubah meeting karyawan di lantai yang menjadi
+  aksesnya; CMS memakai flag `can_mutate` dari server agar tombol
+  Edit/Batalkan konsisten dengan izin backend. Menu tablet (ketuk jam lima
+  kali) tetap punya tombol **Cek update** dan **Tentang** (versi aplikasi,
+  versi CMS, lisensi pustaka APK).
+- Riwayat paket: **1.5.2 (29)** ditebar ke UAT 2026-11-11 (SHA-256 di riwayat
+  Rev 32) dan **1.5.3 (30)** adalah paket publik sebelumnya. Rilis face
+  **1.6.x hanya dipakai uji internal dan tidak ditebar**; jalur distribusi
+  tablet tetap 1.5.x.
 - Ver 3 Rev 15 mencakup toggle aksi per tablet, buka pintu hanya untuk kartu
   meeting aktif/kartu master, dan toast hasil aksi di panel kanan. Ver 3 Rev 14 mencakup revamp UI Ant Design 5, proteksi super admin, validasi API, dan hardening storage/kiosk. Ver 3 Rev 13 mencakup matrix menu per role, `super_admin` dari akun setup,
   multi-lantai (`tbl_users.floors`), akses resepsionis per lantai, audit log,
@@ -103,7 +107,29 @@ Alur default setiap bump versi (wajib, bukan opsional):
 
 ## Riwayat
 
-### Ver 3 Rev 37 - 2026-11-28 (rilis saat ini)
+### Ver 3 Rev 38 - 2026-11-28 (rilis saat ini)
+- APK kiosk **1.5.9 (36)** ditebar di `public/apk/kiosk-release.apk`
+  (2026-11-28, commit kioskapp `6a61885`): 21.553.648 byte, SHA-256
+  `9d0b2ac46b45976d5e7f1bef07f3d3b87c44784fb9c92855e0976a7347aee153`.
+  `public/apk/latest.json` menunjuk versionName `1.5.9`, versionCode `36`,
+  dan SHA-256 yang sama.
+- Isi rilis: tombol **Buka pintu** menjadi kotak besar di tengah dan sejajar
+  dengan baris aksi hijau; badge mode pintu dan toggle di tablet dihapus
+  karena aturan akses per jadwal ada di server; baris status/versi pindah ke
+  atas jam; tombol **Update** inline di baris status agar OTA bisa dimulai
+  tanpa membuka menu tablet.
+- `package.json` dan `package-lock.json` `3.15.22`; tidak ada perubahan
+  server, API, atau migrasi pada rilis ini.
+- Jalur OTA **1.5.8 (35) -> 1.5.9 (36)** sudah diuji di Waydroid pada build
+  sebelumnya; artefak final dibangun ulang dengan `MOCK_RELAY_ONLINE=false`
+  dan diverifikasi ulang.
+- Verifikasi: SHA-256 `public/apk/kiosk-release.apk` sama dengan
+  `latest.json`; `package.json` dan `package-lock.json` JSON valid dan
+  sama-sama `3.15.22`; APK final dipasang di Waydroid, footer menampilkan
+  `v1.5.9 (36)` dan tombol Buka pintu tidak muncul tanpa CH340 (simulasi
+  relay mati); dokumen status saat ini diselaraskan.
+
+### Ver 3 Rev 37 - 2026-11-28
 - Tambah aksi hapus kartu (`DELETE /api/users/:userId/cards/:cardId`,
   `deleteUserCard`) dan tukar/ganti nomor kartu (`PATCH .../cards/:cardId`
   dengan `card_number`, `replaceUserCard`) dengan pencabutan master card dan
@@ -366,7 +392,7 @@ dapat dimatikan dari CMS Tablet Devices (migrasi 029). Buka pintu saat ada
 meeting aktif hanya menerima kartu organizer/attendee meeting itu atau kartu
 master. Toast hasil aksi di panel kanan (hijau sukses, merah ditolak) dengan
 teks tetap dan warna berbeda. Bukti: unit server 93/93, client 99/99, regresi
-106/106, kiosk tsc + 21/21 + 3/3 + 3/3. Deploy ke UAT live 10.10.42.8.
+106/106, kiosk tsc + 21/21 + 3/3 + 3/3. Deploy ke UAT live `<uat-host>`.
 - APK distribusi: `public/apk/kiosk-release.apk` **1.5.0 (27)** 21.531.173
   byte, SHA-256
   `be42fd3599658724db41ddb16f82c12bde90f29d914f6c023c6dcaa49ac98c96`,

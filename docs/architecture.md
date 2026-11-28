@@ -1,10 +1,10 @@
 # Arsitektur RoomBooking (app_booking)
 
 Dokumen ini menjelaskan komponen, alur request, dan batas kepercayaan **master
-branch** per 2026-11-23.
+branch** per 2026-11-28.
 
-- CMS/API: `3.15.17` (Ver 3 Rev 33)
-- APK kiosk: `1.5.2 (29)` — repo terpisah `kioskapp`, lihat
+- CMS/API: `3.15.22` (Ver 3 Rev 38)
+- APK kiosk: `1.5.9 (36)` — repo terpisah `kioskapp`, lihat
   [`kioskapp/docs/ARCHITECTURE.md`](../../kioskapp/docs/ARCHITECTURE.md)
 - Face unlock: ada di branch/repo terpisah (`app_faceunlock-service`), **tidak**
   termasuk deployment master ini.
@@ -26,7 +26,7 @@ branch** per 2026-11-23.
 flowchart LR
   subgraph Klien
     CMS["Browser CMS<br/>React 17 + AntD 5"]
-    KIOSK["Tablet kiosk<br/>APK RN 1.5.2"]
+    KIOSK["Tablet kiosk<br/>APK RN 1.5.9"]
   end
 
   subgraph Host["Host aplikasi (Docker atau systemd)"]

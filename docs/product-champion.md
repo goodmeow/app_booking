@@ -6,7 +6,7 @@ memanggil tim teknis. Aturan yang mengikat tetap
 [`business-processes.md`](business-processes.md); dokumen ini menjelaskan
 _apa yang harus dilakukan_, bukan detail kode.
 
-Versi acuan: CMS/API **3.15.17** (Ver 3 Rev 33), APK kiosk **1.5.2 (29)**.
+Versi acuan: CMS/API **3.15.22** (Ver 3 Rev 38), APK kiosk **1.5.9 (36)**.
 
 ## 1. Peran dan wewenang
 
@@ -156,7 +156,7 @@ dihapus dari CMS; untuk investigasi mendalam, tim teknis membaca
    tombol **Unduh APK Tablet** di tab Perangkat.
 2. Pindahkan file ke tablet, buka, dan izinkan instalasi (izinkan sekali dari
    browser/file manager).
-3. Buka aplikasi kiosk; cek footer `v1.5.2 (29) · CMS 3.15.17`.
+3. Buka aplikasi kiosk; cek footer `v1.5.9 (36) · CMS 3.15.22`.
 4. Cek status **Online** di tab Perangkat. Bila perangkat sudah tidak
    aktif, pairing ulang dari layar setup tablet.
 5. Catat versi yang dipasang di buku serah terima; satu tablet bisa berbeda

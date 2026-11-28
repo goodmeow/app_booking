@@ -9,24 +9,25 @@ Express dan Socket.io, **PostgreSQL** sebagai basis data, dan **tablet kiosk**
 Tablet menampilkan status ruangan hari itu, menerima check-in, perpanjangan,
 pemesanan mendadak, dan membuka pintu lewat kartu NFC.
 
-Versi saat ini: CMS/API **3.15.17** (Ver 3 Rev 33) · APK kiosk **1.5.2**
-(versionCode 29). Riwayat lengkap ada di [`docs/VERSIONING.md`](docs/VERSIONING.md).
+Versi saat ini: CMS/API **3.15.22** (Ver 3 Rev 38) · APK kiosk **1.5.9**
+(versionCode 36). Riwayat lengkap ada di [`docs/VERSIONING.md`](docs/VERSIONING.md).
 
 - Baru bergabung? Mulai dari [`docs/handover/START-HERE.md`](docs/handover/START-HERE.md).
 - Mencari dokumen tertentu? Lihat index [`docs/README.md`](docs/README.md).
 
-## Lingkungan saat ini (2026-11-23)
+## Lingkungan UAT (deploy terakhir 2026-11-28)
 
 | Lingkungan | URL | Commit | Migrasi terakhir | Status |
 |---|---|---|---|---|
-| UAT local test bed | `http://127.0.0.1:8082` | `fea8925` | `031_events_period_index.sql` | app/web/db sehat, CMS 3.15.17 |
-| UAT live | `http://<uat-host>:8082` | `fea8925` | `031_events_period_index.sql` | app/web/db sehat, CMS 3.15.17 |
+| UAT local test bed | `http://127.0.0.1:8082` | - | `032_event_door_access.sql` | app/web/db sehat, CMS 3.15.22 |
+| UAT live | `http://<uat-host>:8082` | - | `032_event_door_access.sql` | app/web/db sehat, CMS 3.15.22 |
 
 Bukti uji terakhir di checkout build `/home/goodmeow/build/app_booking`
-(2026-11-23): client **102/102**, unit server **98/98**; `build:client` dan
+(Rev 37, 2026-11-28): client **105/105**, unit server **124/124**; `build:client` dan
 `build:server:check` lulus; lint 0 error (warning tersisa). Regresi **105/105**
 dan parity **8/8** adalah angka 2026-10-30 yang **belum dijalankan ulang**
-(suite destruktif, butuh persetujuan). APK kiosk tidak berubah: **1.5.2 (29)**.
+(suite destruktif, butuh persetujuan). APK kiosk saat ini **1.5.9 (36)**,
+ditebar 2026-11-28.
 
 Alur `npm run demo` tidak lagi dipakai sebagai prosedur kerja. Skrip demo masih
 ada di repo karena dipakai harness unit/parity; pengujian dilakukan di UAT
@@ -89,8 +90,8 @@ jangan dicampur.
    kartu per user.
 3. Periksa **Manajemen → Pengaturan**: pendaftaran mandiri (default mati),
    timer check-in, timer kunci, timer LED, input meja.
-4. Cek tablet: layar menampilkan jadwal hari ini, versi `v1.5.2 (29) · CMS
-   3.15.17` di footer.
+4. Cek tablet: layar menampilkan jadwal hari ini, versi `v1.5.9 (36)` di
+   footer (plus versi CMS yang disajikan server).
 5. Uji satu booking, satu check-in kartu, satu buka pintu, dan satu laporan
    pemakaian ruangan.
 

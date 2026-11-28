@@ -182,10 +182,9 @@ Hasil sesi hari ini (kioskapp + CMS). Detail di
 - [ ] UAT formal / training pengguna (pemilik produk). **Sedang berjalan di
   UAT live sejak Senin 2026-11-02**; catat temuan pemakai sebelum go-live.
 - [ ] Go-live produksi + tag rilis. **Target jadwal: Desember 2026.**
-  Kiosk: patch review `b5f2f56` (2026-11-23) sudah terverifikasi (typecheck,
-  unit 21/21, lint, Jest 4 suite/8 test, `assembleDebug`) tetapi belum
-  dipaketkan/ditebar; versi tetap 1.5.2 (29). Paketkan pada rilis face
-  berikutnya **1.6.1 (30)**; `versionCode` 29 tidak boleh dipakai lagi.
+  Kiosk: rilis maintenance **1.5.9 (36)** sudah ditebar 2026-11-28 (commit
+  kioskapp `6a61885`); branch face 1.6.x hanya dipakai uji internal dan tidak
+  ditebar. `versionCode` 36 tidak boleh dipakai ulang.
 - [x] Opsional: NFC 7-byte, autostart/kiosk lock; 16 kartu placeholder RMH
   ditunda.
 
@@ -255,3 +254,22 @@ Pekerjaan gelombang Ver 3 Rev 16-17. Detail keputusan di
   `fea8925`. Migrasi tidak berubah: `031_events_period_index.sql`. APK kiosk
   tetap 1.5.2 (29) — tidak ada paket baru pada rilis ini. Suite regresi/parity
   belum dijalankan ulang (angka 105/105 dan 8/8 masih dari 2026-10-30).
+
+## Rilis APK 1.5.9 (36) — 2026-11-28
+
+- [x] APK kiosk **1.5.9 (36)** ditebar di `public/apk/kiosk-release.apk`
+  (commit kioskapp `6a61885`): 21.553.648 byte, SHA-256
+  `9d0b2ac46b45976d5e7f1bef07f3d3b87c44784fb9c92855e0976a7347aee153`;
+  `public/apk/latest.json` menunjuk versionName `1.5.9`, versionCode `36`,
+  dan SHA-256 yang sama.
+- [x] Jalur OTA **1.5.8 (35) -> 1.5.9 (36)** sudah diuji di Waydroid pada
+  build sebelumnya; artefak final dibangun ulang dengan simulasi relay
+  dimatikan.
+- [x] Uji on-device artefak final di Waydroid: footer `v1.5.9 (36)`, tombol
+  Buka pintu tidak muncul tanpa CH340.
+- [x] Isi rilis: tombol **Buka pintu** kotak besar di tengah dan sejajar baris
+  aksi hijau; badge mode pintu dan toggle di tablet dihapus (aturan akses per
+  jadwal ada di server); baris status/versi pindah ke atas jam; tombol
+  **Update** inline untuk OTA tanpa membuka menu tablet.
+- [x] `package.json`/`package-lock.json` **3.15.22** (Ver 3 Rev 38); dokumen
+  status saat ini diselaraskan.
