@@ -655,6 +655,9 @@ const extendWithIdentity = async ({ eventId, minutes, cardNumber = null, userId 
   });
 };
 
+export const extendKioskEvent = ({ event_id: eventId, minutes, card_number: cardNumber }, room) =>
+  extendWithIdentity({ eventId, minutes, cardNumber }, room);
+
 export const completeKioskEvent = async ({ event_id: eventId, card_number: cardNumber }, room, deps = {}) => {
   const runInTransaction = deps.withTransaction || withTransaction;
   const resolveActionContext = deps.kioskActionContext || kioskActionContext;
