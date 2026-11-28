@@ -28,13 +28,16 @@ Alur default setiap bump versi (wajib, bukan opsional):
 ## Posisi saat ini (Ver 3 Rev 38)
 
 - CMS + API: **Ver 3 Rev 38**, `package.json` `3.15.22`, ditampilkan di footer
-  semua halaman CMS (dari package.json). Rev 38 menandai rilis APK kiosk
-  **1.5.9 (36)** dan tidak mengubah server maupun migrasi. Rev 37 menambah
-  fitur hapus kartu
-  (`DELETE /api/users/:userId/cards/:cardId`) dan tukar nomor kartu
-  (`PATCH .../cards/:cardId` dengan `card_number`), merapikan dialog kartu,
-  serta memperbaiki mode impor CSV `overwrite` agar mengganti daftar kartu
-  tanpa bentrok `CARD_LIMIT`. Rev 36 menambah dukungan 2 kartu
+  semua halaman CMS (dari package.json). Rev 38 (`4d57757`) menandai rilis APK
+  kiosk **1.5.9 (36)** beserta penyelarasan dokumen; perubahan server, API, dan
+  migrasi akses pintu (`032_event_door_access.sql`) berasal dari Rev 37
+  (`2ae3313`) dan wajib diterapkan saat upgrade dari `3.15.20`/`3.15.21`. Rev 37
+  (`3e5aafb` + `2ae3313`) menambah fitur hapus kartu
+  (`DELETE /api/users/:userId/cards/:cardId`), tukar nomor kartu
+  (`PATCH .../cards/:cardId` dengan `card_number`), perbaikan mode impor CSV
+  `overwrite` tanpa bentrok `CARD_LIMIT`, serta kontrol akses pintu per jadwal
+  (`door_access` `any`/`invited`, kartu master selalu boleh, ruang available
+  hanya kartu master). Rev 36 menambah dukungan 2 kartu
   (`card_number_2`) pada ekspor CSV dan impor CSV pengguna (`createUser`,
   `editUser`, `update`/`overwrite`). Rev 35 menambah ekspor CSV pengguna
   (kompatibel dengan format impor), mode impor `update` (pembaruan parsial),
@@ -55,11 +58,11 @@ Alur default setiap bump versi (wajib, bukan opsional):
 - APK kiosk: **1.5.9 (36)** (2026-11-28, commit kioskapp `6a61885`), ditebar
   di `public/apk/kiosk-release.apk`: 21.553.648 byte, SHA-256
   `9d0b2ac46b45976d5e7f1bef07f3d3b87c44784fb9c92855e0976a7347aee153`.
-  Footer tablet menampilkan versi APK + versi CMS yang disajikan server
-  (`v1.5.9 (36) · CMS 3.15.22` pada rilis ini). Build membawa tombol
-  **Buka pintu** kotak besar di tengah yang sejajar dengan baris aksi hijau;
-  baris status/versi pindah ke atas jam dengan tombol **Update** inline
-  sehingga OTA bisa dimulai tanpa membuka menu tablet. Badge mode pintu dan
+  Baris status di atas jam menampilkan versi APK + versi CMS yang disajikan
+  server (`v1.5.9 (36) · CMS 3.15.22` pada rilis ini) disertai tombol
+  **Update** inline sehingga OTA bisa dimulai tanpa membuka menu tablet. Build
+  membawa tombol **Buka pintu** kotak besar di tengah yang sejajar dengan baris
+  aksi hijau. Badge mode pintu dan
   toggle di tablet dihapus karena aturan akses kini per jadwal di server.
   Build tetap membawa pill `TERSEDIA` 44 px, copy netral **Siap digunakan /
   Belum ada jadwal berikutnya**, dan context kiosk yang aman. Kiosk memeriksa
@@ -81,12 +84,18 @@ Alur default setiap bump versi (wajib, bukan opsional):
   multi-lantai (`tbl_users.floors`), akses resepsionis per lantai, audit log,
   dan pengerasan security: rate-limit proxy, reset sandi, pairing kiosk,
   backup retry, auto-release, serta filter status ruangan per floor.
-- Bukti 2026-10-30 di checkout build `/home/goodmeow/build/app_booking`
+- Bukti uji saat ini (2026-11-28, HEAD `4d57757`): unit server **133/133**,
+  client **107/107**; migrasi terakhir `032_event_door_access.sql`. Status UAT
+  saat ini (2026-11-28): **UAT live** (`http://<uat-host>:8082`, `uat-tunnel`)
+  sudah dideploy pada commit `4d57757`, CMS `3.15.22`, migrasi
+  `032_event_door_access.sql`, app/web/db sehat; **UAT local test bed**
+  (`http://127.0.0.1:8082`) tidak aktif saat audit (connection refused).
+- Bukti historis 2026-10-30 di checkout build `<build-checkout>`
   (tag `v3.13.0`): unit server **85/85**, unit kiosk **21/21**, client
   **99/99**, regresi **105/105** (0 skip), parity prepare **2/2**, parity
   **8/8**; `build:client` dan `build:server:check` lulus, lint 0 error
   (warning tersisa). Unit izin event **9/9**, kontrak kalender **14/14**
-  setelah perubahan `can_mutate`. Migrasi terakhir:
+  setelah perubahan `can_mutate`. Migrasi terakhir saat itu:
   `026_event_room_timezone.sql`.
 - Distribusi APK, 2026-10-29 (commit `941a537`): paket
   `public/apk/kiosk-release.apk` **1.4.5 (26)** 21.530.462 byte, SHA-256
@@ -118,16 +127,19 @@ Alur default setiap bump versi (wajib, bukan opsional):
   karena aturan akses per jadwal ada di server; baris status/versi pindah ke
   atas jam; tombol **Update** inline di baris status agar OTA bisa dimulai
   tanpa membuka menu tablet.
-- `package.json` dan `package-lock.json` `3.15.22`; tidak ada perubahan
-  server, API, atau migrasi pada rilis ini.
+- `package.json` dan `package-lock.json` naik ke `3.15.22`. Commit `4d57757`
+  hanya menebar APK + dokumen; perubahan server, API, dan migrasi akses pintu
+  (`032_event_door_access.sql`) berasal dari Rev 37 (`2ae3313`) dan wajib
+  diterapkan saat upgrade dari `3.15.20`/`3.15.21`.
 - Jalur OTA **1.5.8 (35) -> 1.5.9 (36)** sudah diuji di Waydroid pada build
   sebelumnya; artefak final dibangun ulang dengan `MOCK_RELAY_ONLINE=false`
   dan diverifikasi ulang.
 - Verifikasi: SHA-256 `public/apk/kiosk-release.apk` sama dengan
   `latest.json`; `package.json` dan `package-lock.json` JSON valid dan
-  sama-sama `3.15.22`; APK final dipasang di Waydroid, footer menampilkan
-  `v1.5.9 (36)` dan tombol Buka pintu tidak muncul tanpa CH340 (simulasi
-  relay mati); dokumen status saat ini diselaraskan.
+  sama-sama `3.15.22`; unit server **133/133** dan client **107/107** di HEAD
+  `4d57757`; APK final dipasang di Waydroid, baris status di atas jam
+  menampilkan `v1.5.9 (36)` dan tombol Buka pintu tidak muncul tanpa CH340
+  (simulasi relay mati); dokumen status saat ini diselaraskan.
 
 ### Ver 3 Rev 37 - 2026-11-28
 - Tambah aksi hapus kartu (`DELETE /api/users/:userId/cards/:cardId`,
@@ -138,11 +150,19 @@ Alur default setiap bump versi (wajib, bukan opsional):
   `user.import.service.js`) agar mengganti daftar kartu user sesuai CSV (termasuk
   reaktivasi kartu `lost` via `reactivateUserCard` dan hapus kartu lama) tanpa
   bentrok `CARD_LIMIT`, serta rapikan layout `UserCardsDialog.js`.
-- `package.json` `3.15.21`; APK tetap `1.5.2 (29)` (uji Waydroid memakai
-  `1.5.3 (30)`).
-- Verifikasi: `npm run format`, `npm run lint`, dan `npm run verify`
-  (`format:check`, `build:client`, `build:server:check`, `test:client` 105/105,
-  `test:server:unit` 124/124) lulus.
+- Tambah fitur akses pintu per jadwal (commit `2ae3313`, migrasi
+  `032_event_door_access.sql`, masih di bawah versi `3.15.21`): opsi
+  `door_access` `any` (semua karyawan terdaftar) atau `invited` (hanya
+  organizer/peserta undangan), kartu master selalu boleh membuka pintu, dan saat
+  ruangan `available` hanya kartu master yang diizinkan.
+- `package.json` `3.15.21` (commit `3e5aafb` untuk hapus/tukar kartu + CSV,
+  dilanjutkan commit `2ae3313` untuk akses pintu per jadwal); APK tetap
+  `1.5.2 (29)` (uji Waydroid memakai `1.5.3 (30)`).
+- Verifikasi: pada commit `3e5aafb`, `npm run format`, `npm run lint`, dan
+  `npm run verify` (`format:check`, `build:client`, `build:server:check`,
+  `test:client` 105/105, `test:server:unit` 124/124) lulus; setelah commit
+  `2ae3313`, verifikasi di HEAD `4d57757` menunjukkan unit server **133/133**
+  dan client **107/107** lulus.
 
 ### Ver 3 Rev 36 - 2026-11-27
 - Tambah dukungan kolom `card_number_2` pada ekspor CSV (`user-export-csv.js`,
@@ -209,7 +229,7 @@ Alur default setiap bump versi (wajib, bukan opsional):
   `3.15.17`: tidak ada Rev baru karena patch ini belum dikirim ke pemakai.
   **APK tidak dirakit dan tidak ditebar**; tidak ada `assembleRelease`, hanya
   `./gradlew assembleDebug` untuk memverifikasi Java + resource Android.
-- Verifikasi di build copy `/home/goodmeow/build/KioskApp` (2026-11-23):
+- Verifikasi di build copy `<build-checkout>` (2026-11-23):
   `npm run typecheck` bersih, `npm run test:unit` 21/21, `npm run lint` bersih,
   `npx jest` 4 suite / 8 test lulus, `./gradlew assembleDebug` BUILD SUCCESSFUL
   (Java + resource Android; tanpa release APK). Empat pemeriksaan pertama

@@ -19,12 +19,12 @@ Versi saat ini: CMS/API **3.15.22** (Ver 3 Rev 38) · APK kiosk **1.5.9**
 
 | Lingkungan | URL | Commit | Migrasi terakhir | Status |
 |---|---|---|---|---|
-| UAT local test bed | `http://127.0.0.1:8082` | - | `032_event_door_access.sql` | app/web/db sehat, CMS 3.15.22 |
-| UAT live | `http://<uat-host>:8082` | - | `032_event_door_access.sql` | app/web/db sehat, CMS 3.15.22 |
+| UAT local test bed | `http://127.0.0.1:8082` | `-` | `-` | tidak aktif saat audit (connection refused) |
+| UAT live | `http://<uat-host>:8082` | `4d57757` | `032_event_door_access.sql` | app/web/db sehat, CMS 3.15.22 |
 
-Bukti uji terakhir di checkout build `/home/goodmeow/build/app_booking`
-(Rev 37, 2026-11-28): client **105/105**, unit server **124/124**; `build:client` dan
-`build:server:check` lulus; lint 0 error (warning tersisa). Regresi **105/105**
+Bukti uji terakhir di checkout build `<build-checkout>`
+(HEAD `4d57757`, 2026-11-28): unit server **133/133**, client **107/107**;
+`build:client` dan `build:server:check` lulus; lint 0 error (warning tersisa). Regresi **105/105**
 dan parity **8/8** adalah angka 2026-10-30 yang **belum dijalankan ulang**
 (suite destruktif, butuh persetujuan). APK kiosk saat ini **1.5.9 (36)**,
 ditebar 2026-11-28.
@@ -91,7 +91,7 @@ jangan dicampur.
 3. Periksa **Manajemen → Pengaturan**: pendaftaran mandiri (default mati),
    timer check-in, timer kunci, timer LED, input meja.
 4. Cek tablet: layar menampilkan jadwal hari ini, versi `v1.5.9 (36)` di
-   footer (plus versi CMS yang disajikan server).
+   baris status di atas jam (plus versi CMS yang disajikan server).
 5. Uji satu booking, satu check-in kartu, satu buka pintu, dan satu laporan
    pemakaian ruangan.
 

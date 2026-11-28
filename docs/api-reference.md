@@ -273,8 +273,9 @@ Aturan tambahan:
 - `extend` wajib membawa `card_number`. Server memverifikasi kartu milik
   organizer, peserta meeting, atau kartu master (aturan yang sama dengan
   check-in); kartu lain ditolak `403`. Ini bukan pembatasan UI saja.
-- `context.cmsVersion` diisi versi `package.json` server (mis. `3.10.3`) agar
-  footer kiosk bisa menampilkan versi APK dan versi CMS sekaligus.
+- `context.cmsVersion` diisi versi `package.json` server (mis. `3.15.22`) agar
+  baris status kiosk di atas jam bisa menampilkan versi APK dan versi CMS
+  sekaligus.
 - `schedule[*].checkedInAt` berisi waktu check-in aktual (ISO) atau `null`;
   tablet memakainya untuk status **Started early** dan jatuh ke label tanpa jam
   bila nilainya `null`.

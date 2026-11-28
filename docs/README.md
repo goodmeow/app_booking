@@ -9,10 +9,11 @@ Versi acuan dokumen: CMS/API **3.15.22** (Ver 3 Rev 38), APK kiosk **1.5.9**
 `public/apk/README.md`; setiap perubahan versi dicatat di
 [`VERSIONING.md`](VERSIONING.md).
 
-Lingkungan saat ini (2026-11-23, commit `fea8925`, migrasi terakhir
-`031_events_period_index.sql`): UAT local test bed `http://127.0.0.1:8082` dan
-UAT live `http://<uat-host>:8082`, keduanya app/web/db sehat dan menyajikan CMS
-3.15.17. Bukti uji terakhir: client **102/102**, unit server **98/98**,
+Lingkungan saat ini (2026-11-28, commit `4d57757`, migrasi terakhir
+`032_event_door_access.sql`): UAT live `http://<uat-host>:8082` (`uat-tunnel`)
+app/web/db sehat dan menyajikan CMS `3.15.22`; UAT local test bed
+`http://127.0.0.1:8082` tidak aktif saat audit (connection refused). Bukti uji
+terakhir (HEAD `4d57757`): unit server **133/133**, client **107/107**,
 `build:client` + `build:server:check` lulus, lint 0 error. Regresi **105/105**
 dan parity **8/8** adalah angka 2026-10-30 yang belum dijalankan ulang. Alur
 `npm run demo` sudah tidak dipakai; lihat

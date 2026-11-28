@@ -1,8 +1,9 @@
 # Status Proyek RoomBooking
 
-Snapshot versi: **2026-11-28, WIB**; status lingkungan UAT: deploy terakhir
-**2026-11-23**. Skor kesiapan masih penilaian **2026-10-30** (lihat tabel di
-bawah). Angka kesiapan adalah penilaian berbobot, bukan metrik otomatis.
+Snapshot versi: **2026-11-28, WIB**; status lingkungan UAT live: deploy terakhir
+**2026-11-28** (commit `4d57757`). Skor kesiapan masih penilaian **2026-10-30**
+(lihat tabel di bawah). Angka kesiapan adalah penilaian berbobot, bukan metrik
+otomatis.
 
 ## Versi dan akses
 
@@ -10,10 +11,10 @@ bawah). Angka kesiapan adalah penilaian berbobot, bukan metrik otomatis.
 |---|---|
 | CMS/API | **3.15.22** (Ver 3 Rev 38) |
 | APK kiosk | **1.5.9 (36)** |
-| Deploy UAT terakhir | **`fea8925`** (2026-11-23) |
-| Migrasi terakhir | `031_events_period_index.sql` |
-| UAT local test bed | `http://127.0.0.1:8082` — app/web/db sehat, menyajikan CMS 3.15.17 |
-| UAT live | `http://<uat-host>:8082` — app/web/db sehat, menyajikan CMS 3.15.17 |
+| Deploy UAT live terakhir | **`4d57757`** (2026-11-28) |
+| Migrasi terakhir | `032_event_door_access.sql` |
+| UAT local test bed | `http://127.0.0.1:8082` — tidak aktif saat audit (connection refused) |
+| UAT live | `http://<uat-host>:8082` (`uat-tunnel`) — app/web/db sehat, menyajikan CMS 3.15.22 (`032_event_door_access.sql`) |
 | Domain baru | `<uat-domain>` — DNS + vhost nginx **belum aktif** |
 | Database | `360booking` (PostgreSQL 16 di stack Docker UAT) |
 | Commit rilis 3.12.1 (historis) | `69fc547` + `3.12.0` (bump) + `ec6baac` + `5509fe8` + `c43be28` + `45785a5` + `60af46e` + `6452b7c` + `4f463fb` + `26691c8` + `1ee10c7` + `3b9f623` + `6cb0704` + `0d17a4f` |
@@ -59,17 +60,18 @@ bawah). Angka kesiapan adalah penilaian berbobot, bukan metrik otomatis.
   `9d0b2ac46b45976d5e7f1bef07f3d3b87c44784fb9c92855e0976a7347aee153`);
   riwayat lengkap di `public/apk/README.md`; copy kiosk netral "Siap
   digunakan / Belum ada jadwal berikutnya".
-- **UAT berjalan sebagai stack Docker Compose di VM Linux**: UAT local test bed
-  `http://127.0.0.1:8082` dan UAT live `http://<uat-host>:8082` sama-sama
-  dideploy ulang **2026-11-23** pada commit `fea8925` (CMS 3.15.17); CMS root,
-  `/api/health`, dan `/apk/index.html` balas HTTP 200; container app/web/db
-  healthy.
+- **UAT berjalan sebagai stack Docker Compose di VM Linux**: UAT live
+  `http://<uat-host>:8082` (`uat-tunnel`) sudah dideploy **2026-11-28** pada
+  commit `4d57757` (CMS 3.15.22, migrasi `032_event_door_access.sql`); container
+  app/web/db sehat. UAT local test bed `http://127.0.0.1:8082` tidak aktif saat
+  audit (connection refused).
 - **Revamp CMS Ant Design 5 sudah merge ke `master` dan dirilis `v3.13.0`**;
   tag `v3.13.0` sudah dibuat; go-live produksi belum.
 - **Alur `npm run demo` tidak lagi dipakai.** Skrip demo masih ada di repo
   karena dirujuk harness unit/parity, bukan prosedur kerja; pengujian berjalan
-  di UAT local test bed dan UAT live. Tidak ada migrasi baru setelah
-  `031_events_period_index.sql`.
+  di UAT local test bed (saat aktif) dan UAT live. Migrasi terakhir adalah
+  `032_event_door_access.sql` (fitur akses pintu per jadwal, commit `2ae3313`
+  pada Rev 37).
 - **Server UAT remote diperbarui 2026-10-27** (historis): CMS current dan APK
   current terpasang; health 200. Insiden password DB setelah `.env` tertimpa
   sudah diperbaiki dengan reset role + env baru, volume database dipertahankan.
@@ -88,13 +90,13 @@ bawah). Angka kesiapan adalah penilaian berbobot, bukan metrik otomatis.
 - Setup admin terlindungi (`is_protected`, migrasi 021): delete `403
   PROTECTED_ACCOUNT`; UAT ADMIN-001 terverifikasi.
 - UAT lintas lantai dan multi-room; data kartu UAT.
-- Angka uji 2026-11-23 (commit `fea8925`, checkout build
-  `/home/goodmeow/build/app_booking`): client **102/102**, unit server
-  **98/98**; `build:client` dan `build:server:check` lulus, lint 0 error
-  (warning tersisa). Regresi dan parity **belum dijalankan ulang** pada rilis
-  ini (suite destruktif, butuh persetujuan); angka 105/105 dan 8/8 di bawah
-  tetap dari 2026-10-30.
-- Angka uji akhir 2026-10-30 di checkout build `/home/goodmeow/build/app_booking`
+- Angka uji 2026-11-28 (HEAD `4d57757`, checkout build
+  `<build-checkout>`): unit server **133/133**, client **107/107**;
+  `build:client` dan `build:server:check` lulus, lint 0 error (warning
+  tersisa). Regresi dan parity **belum dijalankan ulang** pada rilis ini (suite
+  destruktif, butuh persetujuan); angka 105/105 dan 8/8 di bawah tetap dari
+  2026-10-30.
+- Angka uji akhir 2026-10-30 di checkout build `<build-checkout>`
   (tag `v3.13.0`): unit server **85/85**, unit kiosk **21/21**, client
   **99/99**, regresi **105/105** (0 skip), parity prepare **2/2**, parity
   **8/8**; `build:client` dan `build:server:check` lulus, lint 0 error
@@ -121,7 +123,7 @@ bawah). Angka kesiapan adalah penilaian berbobot, bukan metrik otomatis.
   `/apk/kiosk-release.apk` 200 (port 8082).
 - [x] Setup admin + impor user bersih di DB UAT; akun meeting room dibuat.
 - [x] Tablet dipairing ke server UAT, footer `v1.4.4 (25) · CMS 3.12.0`
-  (historis; sekarang `v1.5.9 (36) · CMS 3.15.22`).
+  (historis; sekarang baris status di atas jam `v1.5.9 (36) · CMS 3.15.22`).
 - [x] Akses pintu end-to-end: APK → `/api` validasi kartu 200 → CH340 relay
   di tablet → klik relay fisik.
 - [x] Akses per peran: `super_admin` dari `/setup`, matrix menu per peran,
@@ -150,11 +152,13 @@ bawah). Angka kesiapan adalah penilaian berbobot, bukan metrik otomatis.
   98/98), dideploy ke UAT local + UAT live 2026-11-23, commit `fea8925`; APK
   tetap 1.5.2 (29).
 - [x] Rilis **3.15.22 (Ver 3 Rev 38)** dan APK kiosk **1.5.9 (36)** —
-  2026-11-28, commit kioskapp `6a61885`; tombol Buka pintu, status/versi di
-  atas jam, dan Update inline. Jalur OTA 1.5.8 (35) -> 1.5.9 (36) sudah
-  diuji di Waydroid; artefak final dibangun ulang dengan simulasi relay
-  dimatikan dan diuji on-device (tombol pintu tidak muncul tanpa CH340).
-  Server dan migrasi tidak berubah.
+  2026-11-28, commit `4d57757` (commit kioskapp `6a61885`); tombol Buka pintu,
+  status/versi di atas jam, dan Update inline. Jalur OTA 1.5.8 (35) -> 1.5.9
+  (36) sudah diuji di Waydroid; artefak final dibangun ulang dengan simulasi
+  relay dimatikan dan diuji on-device (tombol pintu tidak muncul tanpa CH340).
+  Commit `4d57757` hanya menebar APK + dokumen; perubahan server, API, dan
+  migrasi akses pintu (`032_event_door_access.sql`) berasal dari Rev 37
+  (`2ae3313`) dan wajib saat upgrade dari `3.15.20`/`3.15.21`.
 
 ## Sisa pekerjaan kita
 

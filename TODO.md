@@ -265,11 +265,13 @@ Pekerjaan gelombang Ver 3 Rev 16-17. Detail keputusan di
 - [x] Jalur OTA **1.5.8 (35) -> 1.5.9 (36)** sudah diuji di Waydroid pada
   build sebelumnya; artefak final dibangun ulang dengan simulasi relay
   dimatikan.
-- [x] Uji on-device artefak final di Waydroid: footer `v1.5.9 (36)`, tombol
-  Buka pintu tidak muncul tanpa CH340.
+- [x] Uji on-device artefak final di Waydroid: baris status di atas jam
+  menampilkan `v1.5.9 (36)`, tombol Buka pintu tidak muncul tanpa CH340.
 - [x] Isi rilis: tombol **Buka pintu** kotak besar di tengah dan sejajar baris
   aksi hijau; badge mode pintu dan toggle di tablet dihapus (aturan akses per
   jadwal ada di server); baris status/versi pindah ke atas jam; tombol
   **Update** inline untuk OTA tanpa membuka menu tablet.
-- [x] `package.json`/`package-lock.json` **3.15.22** (Ver 3 Rev 38); dokumen
-  status saat ini diselaraskan.
+- [x] `package.json`/`package-lock.json` **3.15.22** (Ver 3 Rev 38); verifikasi
+  HEAD `4d57757`: unit server **133/133**, client **107/107**; UAT live
+  dideploy 2026-11-28 (migrasi `032_event_door_access.sql`); dokumen status
+  saat ini diselaraskan.

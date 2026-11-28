@@ -28,11 +28,12 @@ Skrip demo masih ada di repo karena dirujuk harness unit/parity.
 
 | Lingkungan | URL | Commit | Migrasi | Status |
 |---|---|---|---|---|
-| UAT local test bed | `http://127.0.0.1:8082` | `fea8925` | `031_events_period_index.sql` | app/web/db sehat |
-| UAT live | `http://<uat-host>:8082` | `fea8925` | `031_events_period_index.sql` | app/web/db sehat |
+| UAT local test bed | `http://127.0.0.1:8082` | `-` | `-` | tidak aktif saat audit (connection refused) |
+| UAT live | `http://<uat-host>:8082` | `4d57757` | `032_event_door_access.sql` | app/web/db sehat (CMS 3.15.22) |
 
-Keduanya menyajikan CMS **3.15.17** (Ver 3 Rev 33); dideploy ulang
-2026-11-23.
+UAT live (`uat-tunnel`) menyajikan CMS **3.15.22** (Ver 3 Rev 38) dengan
+migrasi `032_event_door_access.sql`; dideploy ulang 2026-11-28 pada commit
+`4d57757`. UAT local test bed tidak aktif saat audit.
 
 ```bash
 git clone <repo-url> app_booking
@@ -73,8 +74,9 @@ operator, jangan ditulis di repo. Detail prosedur ada di
    - **Sampai HH:MM** hanya muncul bila masih ada meeting berikutnya hari itu;
    - **Finish/Selesai** disembunyikan; muncul setelah **5 tap** pada pill
      **IN USE** (easter egg operator).
-4. Footer kios menampilkan versi APK + versi CMS (`v1.5.9 (36) · CMS 3.15.22`),
-   berguna untuk memastikan tablet dan server memakai rilis yang sama.
+4. Baris status di atas jam menampilkan versi APK + versi CMS
+   (`v1.5.9 (36) · CMS 3.15.22`), berguna untuk memastikan tablet dan server
+   memakai rilis yang sama.
 5. Admin mengelola perangkat di CMS → Manajemen → Perangkat Tablet (LED,
    tampilkan judul, cabut perangkat, unduh APK). Pengaturan global (timer
    check-in, timer kunci, LED, input meja, pendaftaran mandiri, hari pertama
@@ -82,8 +84,8 @@ operator, jangan ditulis di repo. Detail prosedur ada di
    Di bagian bawah tab yang sama, **Super Admin** melihat **matrix menu per
    peran** dan **log audit**.
 6. Update APK tablet: unduh dari `https://<domain>/apk/index.html` (atau tombol
-   Unduh APK Tablet). Versi saat ini `1.5.9` (36); footer tablet menampilkan
-   `v1.5.9 (36) · CMS 3.15.22`. Build tag distribusi tercatat di
+   Unduh APK Tablet). Versi saat ini `1.5.9` (36); baris status di atas jam
+   menampilkan `v1.5.9 (36) · CMS 3.15.22`. Build tag distribusi tercatat di
    `public/apk/README.md`.
 
 ## 5. Gate kualitas
@@ -93,9 +95,9 @@ npm run verify                  # build client+server, test client + unit server
 npm run test:server:regression  # end-to-end API (reset DB parity; pairing tablet aman)
 ```
 
-Angka terakhir 2026-11-23 (checkout build `/home/goodmeow/build/app_booking`,
-commit `fea8925`): client **102/102**, unit server **98/98**; `build:client` dan
-`build:server:check` lulus, lint 0 error (warning tersisa). Regresi **105/105**
+Angka terakhir 2026-11-28 (checkout build `<build-checkout>`,
+commit `4d57757`): unit server **133/133**, client **107/107**; `build:client`
+dan `build:server:check` lulus, lint 0 error (warning tersisa). Regresi **105/105**
 (0 skip) dan parity **8/8** berasal dari 2026-10-30 dan **belum dijalankan
 ulang** pada rilis ini. Regresi/parity me-reset database
 `360booking_parity_test`, bukan database UAT.

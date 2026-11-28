@@ -156,7 +156,7 @@ dihapus dari CMS; untuk investigasi mendalam, tim teknis membaca
    tombol **Unduh APK Tablet** di tab Perangkat.
 2. Pindahkan file ke tablet, buka, dan izinkan instalasi (izinkan sekali dari
    browser/file manager).
-3. Buka aplikasi kiosk; cek footer `v1.5.9 (36) · CMS 3.15.22`.
+3. Buka aplikasi kiosk; cek baris status di atas jam `v1.5.9 (36) · CMS 3.15.22`.
 4. Cek status **Online** di tab Perangkat. Bila perangkat sudah tidak
    aktif, pairing ulang dari layar setup tablet.
 5. Catat versi yang dipasang di buku serah terima; satu tablet bisa berbeda

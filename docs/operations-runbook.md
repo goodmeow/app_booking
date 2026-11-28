@@ -12,13 +12,13 @@ IP atau kredensial nyata ke repo.
 
 | Lingkungan | URL | Commit | Versi | Migrasi | Kesehatan | Bukti uji |
 |---|---|---|---|---|---|---|
-| UAT local test bed | `http://127.0.0.1:8082` | - | CMS 3.15.22 (Ver 3 Rev 38), APK 1.5.9 (36) | `032_event_door_access.sql` | app/web/db sehat | client 105/105, unit 124/124 (Rev 37), build client + server check lulus, lint 0 error |
-| UAT live | `http://<uat-host>:8082` | - | CMS 3.15.22, APK 1.5.9 (36) | `032_event_door_access.sql` | app/web/db sehat | sama dengan build di atas |
+| UAT local test bed | `http://127.0.0.1:8082` | `-` | `-` | `-` | tidak aktif saat audit (connection refused) | `-` |
+| UAT live | `http://<uat-host>:8082` | `4d57757` | CMS 3.15.22 (Ver 3 Rev 38), APK 1.5.9 (36) | `032_event_door_access.sql` | app/web/db sehat | unit server 133/133, client 107/107 (HEAD `4d57757`), build client + server check lulus, lint 0 error |
 
-Keduanya stack Docker Alpine (§2.5) di port `8082`. Alur `npm run demo` tidak
-lagi dipakai sebagai prosedur; skrip demo hanya tersisa untuk harness
-unit/parity. Angka uji di atas berasal dari checkout build
-`/home/goodmeow/build/app_booking` (Rev 37, 2026-11-28). Regresi **105/105**
+Keduanya memakai stack Docker Alpine (§2.5) di port `8082` saat aktif. Alur
+`npm run demo` tidak lagi dipakai sebagai prosedur; skrip demo hanya tersisa
+untuk harness unit/parity. Angka uji di atas berasal dari checkout build
+`<build-checkout>` (HEAD `4d57757`, 2026-11-28). Regresi **105/105**
 dan parity **8/8** adalah angka 2026-10-30 yang belum dijalankan ulang (suite
 destruktif, butuh persetujuan).
 
@@ -550,7 +550,7 @@ memicu langkah ini karena memakai database `360booking_parity_test`.
 6. Bila pairing ditolak `409 ROOM_ALREADY_PAIRED`, ulangi langkah 1 — masih
    ada perangkat aktif (termasuk yang refresh-nya belum kedaluwarsa).
 
-Verifikasi versi setelah pairing: footer kiosk menampilkan
+Verifikasi versi setelah pairing: baris status di atas jam menampilkan
 `v<versi APK> (<versionCode>) · CMS <versi server>` (contoh
 `v1.5.9 (36) · CMS 3.15.22`), bukan lagi “perangkat …”. Bila bagian `CMS`
 kosong/`unknown`, tablet belum berhasil memuat `/api/kiosk/context` versi
@@ -569,14 +569,14 @@ Halaman unduh statis ada di `public/apk/index.html` → URL
 Tombol **Unduh APK Tablet** di CMS → Manajemen → Perangkat menunjuk ke
 file yang sama.
 
-1. Pastikan versi file sesuai rilis yang diumumkan: footer tablet harus
-   menampilkan `v1.5.9 (36) · CMS 3.15.22` setelah update. Versi saat ini
+1. Pastikan versi file sesuai rilis yang diumumkan: baris status di atas jam
+   harus menampilkan `v1.5.9 (36) · CMS 3.15.22` setelah update. Versi saat ini
    adalah `1.5.9` (36); build tag distribusi tercatat di
    `public/apk/README.md`.
 2. Unduh APK dari server sendiri (jangan dari chat/email), lalu pasang di
    tablet (buka file, izinkan instalasi sekali).
-3. Buka aplikasi kiosk, cek footer versi dan status **Online** di tab
-   Perangkat Tablet.
+3. Buka aplikasi kiosk, cek baris status di atas jam dan status **Online** di
+   tab Perangkat Tablet.
 4. Bila perangkat tidak lagi aktif (dicabut/kedaluwarsa >30 hari), pairing
    ulang lewat §7.
 
@@ -689,8 +689,9 @@ kontrak API tanpa memperbarui `docs/api-reference.md` dan test terkait.
 
 ### 11.1 UAT local test bed (`http://127.0.0.1:8082`)
 
-Lingkungan uji utama tim: stack Docker Alpine (§2.5), migrasi terakhir
-`032_event_door_access.sql`, CMS 3.15.22 (Ver 3 Rev 38), APK 1.5.9 (36).
+Lingkungan uji lokal tim: stack Docker Alpine (§2.5) dengan target migrasi
+`032_event_door_access.sql`, CMS 3.15.22 (Ver 3 Rev 38), dan APK 1.5.9 (36)
+saat dinyalakan (tidak aktif saat audit 2026-11-28; connection refused).
 
 ```bash
 C="docker-compose -f deploy/docker/compose.alpine.yaml -p roombooking-alpine"
@@ -713,16 +714,28 @@ curl -fsS http://127.0.0.1:8082/api/health         # {"ok":true}
 
 ### 11.2 UAT live (`http://<uat-host>:8082`)
 
-Server UAT yang dipakai pemilik produk dan tablet, CMS 3.15.22 (Ver 3 Rev 38)
-dan APK 1.5.9 (36), database UAT dipertahankan.
+Server UAT yang dipakai pemilik produk dan tablet (`uat-tunnel`), dideploy
+2026-11-28 pada commit `4d57757`: CMS 3.15.22 (Ver 3 Rev 38), migrasi
+`032_event_door_access.sql`, dan APK 1.5.9 (36); database UAT dipertahankan.
 
-1. Ambil commit yang sudah lulus `npm run verify` dari branch `master`.
+1. Sinkronkan commit yang sudah lulus `npm run verify` dari branch `master` ke
+   host UAT menggunakan `git pull` (bila direktori host adalah checkout git)
+   atau `rsync -a --delete` dengan exclude eksplisit agar berkas basi tidak
+   terbawa (jangan mengekstrak arsip tar mentah di atas direktori lama):
+   ```bash
+   rsync -a --delete \
+     --exclude='.env*' \
+     --exclude='apk-assets/' \
+     --exclude='database/pgdata/' \
+     --exclude='build/' \
+     <sumber-repo>/ <user>@<uat-host>:<direktori-app>/
+   ```
 2. Di host UAT: `$C up -d --build` (tanpa `down -v`).
 3. Verifikasi: `curl -fsS http://<uat-host>:8082/api/health` → `{"ok":true}`,
    `$C ps` menunjukkan db/app/web healthy, lalu buka CMS dan cek footer
    `3.15.22`.
-4. Cek tablet: footer menampilkan `v1.5.9 (36) · CMS 3.15.22` dan status
-   **Online** di tab Perangkat.
+4. Cek tablet: baris status di atas jam menampilkan `v1.5.9 (36) · CMS 3.15.22`
+   dan status **Online** di tab Perangkat.
 5. Bila ada migrasi baru, entrypoint container menerapkannya otomatis; backup
    DB dulu bila migrasi mengubah data.
 6. Rollback: kembali ke commit/tag sebelumnya lalu `$C up -d --build`;
