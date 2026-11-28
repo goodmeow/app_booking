@@ -266,18 +266,24 @@ export const findKioskEventActionContext = async ({ eventId, roomId, cardNumber 
   ).rows[0] || null;
 
 // Meetings in this room whose door window may still be open. The caller picks
-// the one covering "now" (see activeDoorMeeting); a card only passes while its
-// owner is the organizer, an attendee, or the card is a master card.
+// the one covering "now" (see activeDoorMeeting). A master card always passes;
+// an active employee card passes whenever door_access is 'any', or when the
+// employee is the organizer or an attendee of the meeting.
 export const findKioskDoorContext = async ({ roomId, cardNumber }) =>
   (
     await query(
       `SELECT
      e._id,
+     e.door_access,
      e.start_date AT TIME ZONE e.timezone AS start_at,
      e.end_date AT TIME ZONE e.timezone AS end_at,
      settings.time_of_event_start_soon AS early_minutes,
      (
-       EXISTS (SELECT 1 FROM tbl_card_masters master WHERE lower(master.card_number) = lower($2))
+       EXISTS (
+         SELECT 1
+         FROM tbl_card_masters master
+         WHERE lower(btrim(master.card_number)) = lower(btrim($2))
+       )
        OR EXISTS (
          SELECT 1
          FROM tbl_user_cards card
@@ -287,7 +293,8 @@ export const findKioskDoorContext = async ({ roomId, cardNumber }) =>
            AND owner.type = 'employee'
            AND owner.is_deleted IS NOT TRUE
            AND (
-             owner._id = e.organizer_id
+             e.door_access = 'any'
+             OR owner._id = e.organizer_id
              OR EXISTS (
                SELECT 1
                FROM tbl_event_details attendee

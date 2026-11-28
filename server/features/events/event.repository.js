@@ -19,7 +19,8 @@ const eventInstantColumns = `
   e.is_allday,
   e.created_at,
   e.checked_in,
-  e.late_threshold
+  e.late_threshold,
+  e.door_access
 `;
 
 export const transaction = withTransaction;
@@ -107,19 +108,19 @@ export const insertEvent = async (client, values) =>
     await client.query(
       `INSERT INTO tbl_events
      (organizer_id, organizer, subject, description, start_date, end_date, timezone,
-      series_id, occurrence_index, original_start, is_cancel, is_draft, is_allday, booked_by)
+      series_id, occurrence_index, original_start, is_cancel, is_draft, is_allday, booked_by, door_access)
    VALUES
      ($1, $2, $3, $4,
       $5::timestamptz AT TIME ZONE $7,
       $6::timestamptz AT TIME ZONE $7,
       $7, $8, $9,
       $5::timestamptz AT TIME ZONE $7,
-      false, false, false, $10)
+      false, false, false, $10, $11)
    RETURNING
      _id, organizer, booked_by, subject, description,
      start_date AT TIME ZONE timezone AS start_at,
      end_date AT TIME ZONE timezone AS end_at,
-     timezone, series_id, occurrence_index`,
+     timezone, series_id, occurrence_index, door_access`,
       [
         values.organizerId,
         values.organizerEmail,
@@ -131,6 +132,7 @@ export const insertEvent = async (client, values) =>
         values.seriesId || null,
         values.occurrenceIndex ?? null,
         values.bookedBy || null,
+        values.doorAccess || "any",
       ],
     )
   ).rows[0];
@@ -487,13 +489,14 @@ export const updateEventHeader = async (client, eventId, values) =>
        end_date = $5::timestamptz AT TIME ZONE $6,
        timezone = $6,
        is_exception = $7,
+       door_access = COALESCE($8, door_access),
        updated_at = now()
    WHERE _id = $1
    RETURNING
      _id, organizer, subject, description,
      start_date AT TIME ZONE timezone AS start_at,
      end_date AT TIME ZONE timezone AS end_at,
-     timezone, series_id, occurrence_index`,
+     timezone, series_id, occurrence_index, door_access`,
       [
         eventId,
         values.subject || null,
@@ -502,6 +505,7 @@ export const updateEventHeader = async (client, eventId, values) =>
         values.end,
         values.timezone,
         Boolean(values.isException),
+        values.doorAccess || null,
       ],
     )
   ).rows[0];

@@ -157,6 +157,7 @@ test("builds modern recurrence payload for preview and create", () => {
   };
   assert.deepEqual(buildModernEventPayload(draft), {
     bookingKind: "recurring",
+    door_access: "any",
     subject: "Planning",
     description: "Notes",
     start: startDate,
@@ -168,6 +169,38 @@ test("builds modern recurrence payload for preview and create", () => {
     recurrence: { cadence: "daily", interval: 1, endDate: "2030-01-17" },
   });
   assert.equal(buildCreateEventPayload(draft).bookingKind, "recurring");
+});
+
+test("includes door_access with default any across modern, legacy create, and update payloads", () => {
+  const baseDraft = {
+    id: "event-1",
+    organizer: "owner@example.test",
+    subject: "Board sync",
+    description: "Notes",
+    startDate,
+    endDate,
+    attendees: [
+      { attendee_email: "room@example.test", type: "room", room_id: "room-1" },
+      { attendee_email: "employee@example.test", attendee_user_id: "user-1" },
+    ],
+  };
+
+  assert.equal(buildModernEventPayload(baseDraft).door_access, "any");
+  assert.equal(buildCreateEventPayload(baseDraft)[0].door_access, "any");
+  assert.equal(buildUpdateEventPayload(baseDraft).door_access, "any");
+
+  const restrictedDraft = { ...baseDraft, doorAccess: "invited" };
+  assert.equal(buildModernEventPayload(restrictedDraft).door_access, "invited");
+  assert.equal(buildCreateEventPayload(restrictedDraft)[0].door_access, "invited");
+  assert.equal(buildUpdateEventPayload(restrictedDraft).door_access, "invited");
+  assert.equal(
+    buildCreateEventPayload({
+      ...restrictedDraft,
+      bookingKind: "recurring",
+      recurrence: { cadence: "daily", interval: 1, endDate: "2030-01-17" },
+    }).door_access,
+    "invited",
+  );
 });
 
 test("builds array payload required by add-attendee endpoint", () => {

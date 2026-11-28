@@ -47,6 +47,20 @@ const unique = (values) => [...new Set(values.filter(Boolean).map(String))];
 // into millions of inserts across a recurrence.
 export const MAX_BOOKING_PARTICIPANTS = 100;
 export const MAX_BOOKING_ROOMS = 10;
+export const VALID_DOOR_ACCESS = ["any", "invited"];
+
+export const normalizeDoorAccess = (value, fallback = "any") => {
+  if (value == null || value === "") return fallback;
+  return String(value).trim().toLowerCase();
+};
+
+export const validateDoorAccess = (value) => {
+  if (!VALID_DOOR_ACCESS.includes(value)) {
+    throw badRequest("INVALID_DOOR_ACCESS", "Door access must be any or invited");
+  }
+  return value;
+};
+
 const validScope = (scope) => {
   if (scope == null || scope === "") return "occurrence";
   if (!["occurrence", "following", "series"].includes(scope))
@@ -69,7 +83,7 @@ const validateHeader = ({ subject, start, end, timezone }) => {
   return { subject: cleanSubject, start: startDate.toISOString(), end: endDate.toISOString(), durationMs };
 };
 
-const normalizedCreate = (body) => {
+export const normalizedCreate = (body) => {
   if (body == null || typeof body !== "object") {
     throw badRequest("INVALID_EVENT", "Event payload must be an object or a non-empty array");
   }
@@ -82,6 +96,7 @@ const normalizedCreate = (body) => {
     return {
       legacy: true,
       bookingKind: "single",
+      doorAccess: normalizeDoorAccess(first.door_access ?? first.doorAccess),
       subject: first.subject,
       description: first.description || "-",
       start: first.start_date,
@@ -94,6 +109,7 @@ const normalizedCreate = (body) => {
   return {
     legacy: false,
     bookingKind: body.bookingKind || "single",
+    doorAccess: normalizeDoorAccess(body.door_access ?? body.doorAccess),
     subject: body.subject,
     description: body.description || "-",
     start: body.start || body.start_date,
@@ -163,7 +179,7 @@ const assertStartNotInPast = (startIso, principal) => {
   }
 };
 
-const createPlan = async (body) => {
+export const createPlan = async (body) => {
   const request = normalizedCreate(body);
   const participantCount = request.legacy
     ? request.attendeeEmails.length
@@ -172,6 +188,7 @@ const createPlan = async (body) => {
   if (!["single", "recurring"].includes(request.bookingKind)) {
     throw badRequest("INVALID_BOOKING_KIND", "Booking kind must be single or recurring");
   }
+  validateDoorAccess(request.doorAccess);
   if (!request.legacy && request.visitorEmails.some((email) => !EMAIL_PATTERN.test(String(email).trim()))) {
     throw badRequest("INVALID_VISITOR", "Every visitor must use a valid email address");
   }
@@ -306,6 +323,7 @@ export const createEvents = async (body, principal, { checkedIn = false } = {}) 
           timezone: plan.request.timezone,
           seriesId: series?._id,
           occurrenceIndex: series ? occurrence.index : null,
+          doorAccess: plan.request.doorAccess,
         });
         const participants = await insertEventParticipants(client, event._id, plan.participants);
         // The kiosk instant booking is checked in inside the same transaction:
@@ -324,6 +342,7 @@ export const createEvents = async (body, principal, { checkedIn = false } = {}) 
           start: event.start_at,
           end: event.end_at,
           occurrenceIndex: event.occurrence_index,
+          door_access: event.door_access,
         })),
       };
     }
@@ -338,6 +357,7 @@ export const createEvents = async (body, principal, { checkedIn = false } = {}) 
         attendee_email: participant.attendee_email,
         description: event.description,
         is_visitor: participant.is_visitor,
+        door_access: event.door_access,
       })),
     );
   } catch (error) {
@@ -409,6 +429,7 @@ const projectCalendarEvent = (row, principal) => {
     timezone: row.timezone,
     series_id: row.series_id,
     occurrence_index: row.occurrence_index,
+    door_access: row.door_access || "any",
     can_view_details: true,
     can_mutate: canMutate(row, principal),
   };
@@ -524,6 +545,11 @@ export const updateEvents = async (body, principal) => {
   const scope = validScope(body.scope);
   if (scope !== "occurrence" && !access.series_id)
     throw badRequest("INVALID_SCOPE", "Series scope requires a recurring event");
+  const hasDoorAccess = Object.hasOwn(body, "door_access") || Object.hasOwn(body, "doorAccess");
+  const fallbackDoorAccess = access.door_access || "any";
+  const doorAccess = hasDoorAccess
+    ? validateDoorAccess(normalizeDoorAccess(body.door_access ?? body.doorAccess, fallbackDoorAccess))
+    : fallbackDoorAccess;
   const timezone = body.timezone || access.timezone || config.appTimezone;
   const header = validateHeader({
     subject: body.subject || access.subject,
@@ -580,6 +606,7 @@ export const updateEvents = async (body, principal) => {
           end: end.toISOString(),
           timezone,
           isException: Boolean(target.series_id) && scope !== "series",
+          doorAccess,
         });
         await insertEventParticipants(client, target._id, participants);
         updated.push({
@@ -591,6 +618,7 @@ export const updateEvents = async (body, principal) => {
           description: event.description,
           series_id: event.series_id,
           occurrence_index: event.occurrence_index,
+          door_access: event.door_access,
         });
       }
       return updated;

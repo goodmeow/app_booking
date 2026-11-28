@@ -24,7 +24,7 @@ after(async () => stopServer(server));
 
 const kioskHeaders = () => ({ Authorization: `Bearer ${kioskToken}`, "Content-Type": "application/json" });
 
-const createMeeting = async ({ room, subject, start, end }) =>
+const createMeeting = async ({ room, subject, start, end, door_access }) =>
   apiRequest(targets.reconstructed, "/api/events", {
     method: "POST",
     headers: bearer("admin"),
@@ -35,6 +35,7 @@ const createMeeting = async ({ room, subject, start, end }) =>
         description: "private",
         start_date: start,
         end_date: end,
+        ...(door_access ? { door_access } : {}),
         attendee_email: identities.admin.email,
       },
       {
@@ -43,6 +44,7 @@ const createMeeting = async ({ room, subject, start, end }) =>
         description: "private",
         start_date: start,
         end_date: end,
+        ...(door_access ? { door_access } : {}),
         attendee_email: room,
       },
     ]),
@@ -121,7 +123,7 @@ test("concurrent pairing cannot create two active tablets for one room", async (
   assert.equal(results.find((result) => result.status === 409).body.code, "ROOM_ALREADY_PAIRED");
 });
 
-test("kiosk door accepts master and employee cards but not unknown cards", async () => {
+test("kiosk door reserves available rooms for master cards and rejects unknown cards", async () => {
   const attempt = (card_number) =>
     apiRequest(targets.reconstructed, "/api/kiosk/door-open", {
       method: "POST",
@@ -134,7 +136,8 @@ test("kiosk door accepts master and employee cards but not unknown cards", async
   assert.equal(master.body.message, "Door opened");
 
   const employee = await attempt("TEST-USER-CARD");
-  assert.equal(employee.status, 200);
+  assert.equal(employee.status, 403);
+  assert.equal(employee.body.error, "Door is reserved for master cards when the room is available");
 
   const unknown = await attempt("UNKNOWN-CARD");
   assert.equal(unknown.status, 400);
@@ -155,7 +158,7 @@ test("kiosk door accepts master and employee cards but not unknown cards", async
   assert.equal(employeeSession.status, 401);
 });
 
-test("kiosk door only accepts the meeting's people while it is running", async () => {
+test("kiosk door enforces per-meeting door_access while a meeting is running", async () => {
   const now = Date.now();
   const created = await createMeeting({
     room: identities.room.email,
@@ -173,11 +176,21 @@ test("kiosk door only accepts the meeting's people while it is running", async (
       body: JSON.stringify({ card_number }),
     });
 
-  // Master card may represent anyone; the organizer/attendee may open.
+  // Default door_access is 'any': master, organizer, and any active employee may open.
+  assert.equal((await attempt("TEST-MASTER-CARD")).status, 200);
+  assert.equal((await attempt("TEST-ADMIN-CARD")).status, 200);
+  assert.equal((await attempt("TEST-USER-CARD")).status, 200);
+
+  // Switching the meeting to 'invited' restricts the door to organizer/attendees and master cards.
+  const restricted = await apiRequest(targets.reconstructed, `/api/events/${eventId}`, {
+    method: "PATCH",
+    headers: bearer("admin"),
+    body: JSON.stringify({ door_access: "invited" }),
+  });
+  assert.equal(restricted.status, 200);
   assert.equal((await attempt("TEST-MASTER-CARD")).status, 200);
   assert.equal((await attempt("TEST-ADMIN-CARD")).status, 200);
 
-  // An employee outside the attendee list is refused while the meeting runs.
   const outsider = await attempt("TEST-USER-CARD");
   assert.equal(outsider.status, 403);
   assert.equal(outsider.body.error, "Card is not authorized for this meeting");
@@ -188,8 +201,12 @@ test("kiosk door only accepts the meeting's people while it is running", async (
     body: JSON.stringify({ scope: "occurrence" }),
   });
   assert.equal(cancelled.status, 200);
-  // With the room free again, any active employee card still opens the door.
-  assert.equal((await attempt("TEST-USER-CARD")).status, 200);
+
+  // With the room available again, only master cards may unlock the door.
+  assert.equal((await attempt("TEST-MASTER-CARD")).status, 200);
+  const employeeWhenAvailable = await attempt("TEST-USER-CARD");
+  assert.equal(employeeWhenAvailable.status, 403);
+  assert.equal(employeeWhenAvailable.body.error, "Door is reserved for master cards when the room is available");
 });
 
 test("kiosk refresh tolerates one lost response then rejects replay", async () => {

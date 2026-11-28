@@ -76,3 +76,14 @@ export const hasDoorCard = async (cardNumber) => {
   );
   return result.rowCount > 0;
 };
+
+export const isMasterCard = async (cardNumber) => {
+  const result = await query(
+    `SELECT 1
+     FROM tbl_card_masters
+     WHERE lower(btrim(card_number)) = lower(btrim($1))
+     LIMIT 1`,
+    [cardNumber],
+  );
+  return result.rowCount > 0;
+};

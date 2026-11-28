@@ -169,6 +169,7 @@ export const calendarEventFromApi = (event) => ({
   ...(eventValue(event, "booked_by") === undefined ? {} : { booked_by: eventValue(event, "booked_by") }),
   ...(eventValue(event, "booked_by_name") === undefined ? {} : { booked_by_name: eventValue(event, "booked_by_name") }),
   ...(eventValue(event, "room_floors") === undefined ? {} : { room_floors: eventValue(event, "room_floors") }),
+  ...(eventValue(event, "door_access") === undefined ? {} : { door_access: eventValue(event, "door_access") }),
 });
 
 // A booking created by the front desk belongs to the employee (organizer), but

@@ -32,6 +32,7 @@ Order:
 029_kiosk_action_toggles.sql
 030_drop_legacy_functions.sql
 031_events_period_index.sql
+032_event_door_access.sql
 ```
 
 Number 027 is reserved for the face-unlock branch, so the list skips it.

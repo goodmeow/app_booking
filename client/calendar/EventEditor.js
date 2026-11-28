@@ -153,6 +153,7 @@ const EventEditor = ({
     endTime: "23:59",
     description: "",
     bookingKind: "single",
+    doorAccess: "any",
     recurrence: {
       cadence: "daily",
       interval: 1,
@@ -233,6 +234,7 @@ const EventEditor = ({
       // do not shift.
       ...(eventField(event, "timezone") ? { timezone: eventField(event, "timezone") } : {}),
       bookingKind: "single",
+      doorAccess: eventField(event, "door_access") || "any",
       recurrence: {
         cadence: "daily",
         interval: 1,
@@ -346,6 +348,7 @@ const EventEditor = ({
           endDate: endValue,
           timezone: draft.timezone,
           bookingKind: draft.bookingKind,
+          doorAccess: draft.doorAccess,
           recurrence: draft.recurrence,
           scope: draft.scope,
           attendees,
@@ -406,6 +409,7 @@ const EventEditor = ({
     draft.subject,
     draft.description,
     draft.bookingKind,
+    draft.doorAccess,
     draft.recurrence,
     draft.scope,
     draft.attendees,
@@ -459,6 +463,7 @@ const EventEditor = ({
       endDate: endValue,
       timezone: draft.timezone,
       bookingKind: draft.bookingKind,
+      doorAccess: draft.doorAccess,
       recurrence: draft.recurrence,
       scope: draft.scope,
       attendees,
@@ -870,6 +875,18 @@ const EventEditor = ({
                     }
                   />
                 ) : null}
+
+                <EditorField label={t("editor.doorAccess")} help={t("editor.doorAccessHelp")} required>
+                  <Select
+                    value={draft.doorAccess}
+                    onChange={changeValue("doorAccess")}
+                    disabled={fieldDisabled}
+                    options={[
+                      { value: "any", label: t("editor.doorAccessAny") },
+                      { value: "invited", label: t("editor.doorAccessInvited") },
+                    ]}
+                  />
+                </EditorField>
 
                 <EditorField label={t("editor.description")}>
                   <Input.TextArea

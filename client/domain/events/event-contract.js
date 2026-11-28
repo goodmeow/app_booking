@@ -58,12 +58,15 @@ export const validateEventDraft = (
   return null;
 };
 
-const eventFields = ({ organizer, subject, description, startDate, endDate }) => ({
+const doorAccessValue = (draft) => draft?.doorAccess || draft?.door_access || "any";
+
+const eventFields = ({ organizer, subject, description, startDate, endDate, doorAccess, door_access }) => ({
   organizer,
   subject,
   start_date: asDate(startDate),
   end_date: asDate(endDate),
   description,
+  door_access: doorAccessValue({ doorAccess, door_access }),
 });
 
 const attendeeEmail = (attendee) => attendee?.attendee_email || attendee?.email || "";
@@ -88,6 +91,7 @@ export const buildModernEventPayload = (draft) => {
     .filter(Boolean);
   return {
     bookingKind: draft.bookingKind || "single",
+    door_access: doorAccessValue(draft),
     subject: draft.subject,
     description: draft.description,
     start: asDate(draft.startDate),

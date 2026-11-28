@@ -126,43 +126,71 @@ test("a user can hold two active cards, the third is rejected", async () => {
 });
 
 test("a lost card keeps its record and stops opening the door", async () => {
-  const active = await doorOpen("DEMO-CARD-ALPHA");
-  assert.equal(active.status, 200);
+  // Employee cards unlock the door while an open ('any') meeting is running.
+  const now = Date.now();
+  const activeMeeting = await apiRequest(targets.reconstructed, "/api/events", {
+    method: "POST",
+    headers: bearer("admin"),
+    body: JSON.stringify([
+      {
+        organizer: identities.admin.email,
+        subject: "Card status check",
+        description: "active meeting for card tap test",
+        start_date: new Date(now - 5 * 60_000).toISOString(),
+        end_date: new Date(now + 25 * 60_000).toISOString(),
+        door_access: "any",
+        attendee_email: identities.room.email,
+      },
+    ]),
+  });
+  assert.equal(activeMeeting.status, 200);
+  const eventId = activeMeeting.body[0].id;
 
-  const lost = await markLost(holder._id, holderCards[0].id);
-  assert.equal(lost.status, 200);
-  assert.equal(lost.body.status, "lost");
-  assert.ok(lost.body.lost_at, "lost_at must be filled in");
+  try {
+    const active = await doorOpen("DEMO-CARD-ALPHA");
+    assert.equal(active.status, 200);
 
-  const rejected = await doorOpen("DEMO-CARD-ALPHA");
-  assert.equal(rejected.status, 400);
-  assert.equal(rejected.body.code, "INVALID_CARD");
+    const lost = await markLost(holder._id, holderCards[0].id);
+    assert.equal(lost.status, 200);
+    assert.equal(lost.body.status, "lost");
+    assert.ok(lost.body.lost_at, "lost_at must be filled in");
 
-  // The remaining active card still works; only the reported one is dead.
-  const stillActive = await doorOpen("DEMO-CARD-BETA");
-  assert.equal(stillActive.status, 200);
+    const rejected = await doorOpen("DEMO-CARD-ALPHA");
+    assert.equal(rejected.status, 400);
+    assert.equal(rejected.body.code, "INVALID_CARD");
 
-  // Reporting the same card twice is a conflict, not a silent no-op.
-  const twice = await markLost(holder._id, holderCards[0].id);
-  assert.equal(twice.status, 409);
-  assert.equal(twice.body.code, "CARD_ALREADY_LOST");
+    // The remaining active card still works; only the reported one is dead.
+    const stillActive = await doorOpen("DEMO-CARD-BETA");
+    assert.equal(stillActive.status, 200);
 
-  // A found card can be switched back on: the same row becomes active again and
-  // the door master list is restored.
-  const restored = await reactivate(holder._id, holderCards[0].id);
-  assert.equal(restored.status, 200);
-  assert.equal(restored.body.status, "active");
-  assert.equal(restored.body.lost_at, null);
-  assert.equal((await doorOpen("DEMO-CARD-ALPHA")).status, 200);
+    // Reporting the same card twice is a conflict, not a silent no-op.
+    const twice = await markLost(holder._id, holderCards[0].id);
+    assert.equal(twice.status, 409);
+    assert.equal(twice.body.code, "CARD_ALREADY_LOST");
 
-  const restoredTwice = await reactivate(holder._id, holderCards[0].id);
-  assert.equal(restoredTwice.status, 409);
-  assert.equal(restoredTwice.body.code, "CARD_ALREADY_ACTIVE");
+    // A found card can be switched back on: the same row becomes active again and
+    // the door master list is restored.
+    const restored = await reactivate(holder._id, holderCards[0].id);
+    assert.equal(restored.status, 200);
+    assert.equal(restored.body.status, "active");
+    assert.equal(restored.body.lost_at, null);
+    assert.equal((await doorOpen("DEMO-CARD-ALPHA")).status, 200);
 
-  // Return to the lost state so the replacement test starts from one free slot.
-  const lostAgain = await markLost(holder._id, holderCards[0].id);
-  assert.equal(lostAgain.status, 200);
-  assert.equal((await doorOpen("DEMO-CARD-ALPHA")).status, 400);
+    const restoredTwice = await reactivate(holder._id, holderCards[0].id);
+    assert.equal(restoredTwice.status, 409);
+    assert.equal(restoredTwice.body.code, "CARD_ALREADY_ACTIVE");
+
+    // Return to the lost state so the replacement test starts from one free slot.
+    const lostAgain = await markLost(holder._id, holderCards[0].id);
+    assert.equal(lostAgain.status, 200);
+    assert.equal((await doorOpen("DEMO-CARD-ALPHA")).status, 400);
+  } finally {
+    await apiRequest(targets.reconstructed, `/api/events/delete?event_id=${eventId}`, {
+      method: "PUT",
+      headers: bearer("admin"),
+      body: JSON.stringify({ scope: "occurrence" }),
+    });
+  }
 });
 
 test("a lost card frees a slot for the replacement card", async () => {

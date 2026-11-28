@@ -8,7 +8,7 @@ import { withTransaction } from "../../db/pool.js";
 import { badRequest, conflict, forbidden, HttpError, notFound } from "../../lib/http-error.js";
 import { coversAllFloors, coversFloor, effectiveFloors } from "../../lib/floors.js";
 import { finishEventNow, markCheckedIn, releaseAbandonedRoomBookings } from "../events/event.repository.js";
-import { hasDoorCard } from "../auth/auth.repository.js";
+import { hasDoorCard, isMasterCard } from "../auth/auth.repository.js";
 import { formatLocalTime, zonedParts, zonedPartsToDate } from "../events/event-time.js";
 import { calendarRange, createEvents } from "../events/event.service.js";
 import { getSettings } from "../settings/setting.repository.js";
@@ -257,7 +257,7 @@ export const getKioskContext = async (room) => {
 
 // The door belongs to the meeting that covers "now": from its check-in window
 // until its end. Before that window (or after the meeting) the room counts as
-// free, so the card check falls back to the plain employee-card rule.
+// available, where only master cards may unlock the door.
 export const activeDoorMeeting = (meetings, now = Date.now()) =>
   meetings.find((meeting) => {
     const start = new Date(meeting.start_at).getTime();
@@ -266,17 +266,32 @@ export const activeDoorMeeting = (meetings, now = Date.now()) =>
     return now >= opens && now < end;
   }) || null;
 
-export const authorizeKioskDoor = async (cardNumber, room) => {
+export const authorizeKioskDoor = async (cardNumber, room, deps = {}) => {
+  const checkDoorCard = deps.hasDoorCard || hasDoorCard;
+  const checkMasterCard = deps.isMasterCard || isMasterCard;
+  const loadDoorContext = deps.findKioskDoorContext || findKioskDoorContext;
+  const now = typeof deps.now === "function" ? deps.now() : Date.now();
+
   const value = String(cardNumber ?? "").trim();
   if (!value) throw badRequest("INVALID_CARD", "Card number is required");
-  if (!(await hasDoorCard(value))) throw badRequest("INVALID_CARD", "Card number not found");
-  // While a meeting owns the room, only its organizer/attendees and a master
-  // card may open the door; a colleague outside the meeting is refused.
-  const meetings = await findKioskDoorContext({ roomId: room._id, cardNumber: value });
-  const meeting = activeDoorMeeting(meetings);
-  if (meeting && !meeting.card_allowed) {
+  if (!(await checkDoorCard(value))) throw badRequest("INVALID_CARD", "Card number not found");
+
+  // Master cards always unlock the door, whether a meeting is running or not.
+  if (await checkMasterCard(value)) {
+    return { roomId: room._id, deviceId: room.deviceId };
+  }
+
+  const meetings = await loadDoorContext({ roomId: room._id, cardNumber: value });
+  const meeting = activeDoorMeeting(meetings, now);
+  if (!meeting) {
+    throw forbidden("Door is reserved for master cards when the room is available");
+  }
+
+  const doorAccess = meeting.door_access || "any";
+  if (doorAccess === "invited" && !meeting.card_allowed) {
     throw forbidden("Card is not authorized for this meeting");
   }
+
   return { roomId: room._id, deviceId: room.deviceId };
 };
 

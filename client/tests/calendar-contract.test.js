@@ -188,3 +188,12 @@ test("uses the server can_mutate flag for floor-wide receptionist access", () =>
   assert.equal(canManageBooking({ event: { organizer: "rina@contoh.id", can_mutate: false }, ...session }), false);
   assert.equal(calendarEventFromApi({ id: "event-3", can_mutate: true }).can_mutate, true);
 });
+
+test("carries door_access from API events when present", () => {
+  assert.equal(calendarEventFromApi({ id: "event-4", door_access: "invited" }).door_access, "invited");
+  assert.equal(
+    calendarEventFromApi({ id: "event-5", extendedProps: { door_access: "any" } }).door_access,
+    "any",
+  );
+  assert.equal(Object.hasOwn(calendarEventFromApi({ id: "event-6" }), "door_access"), false);
+});
