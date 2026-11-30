@@ -256,11 +256,22 @@ kartu lain (`403`). Bila slot berikutnya sudah dipakai → `409 ROOM_CONFLICT`.
 
 ### 7.9 Buka pintu
 
-- `POST /api/kiosk/door-open` dengan kartu master atau kartu karyawan aktif →
-  `200`; tablet yang menulis frame relay.
-- Endpoint CMS `POST /api/door-open` memakai JWT user dan aturan kartu yang
-  sama.
-- Nomor kartu tidak dikenal → `400 INVALID_CARD`.
+- `POST /api/kiosk/door-open` menentukan izin buka pintu berdasarkan status
+  ruangan dan aturan `door_access` jadwal aktif (`any` atau `invited`); bila
+  diizinkan (`200`), tablet yang menulis frame relay:
+  - Kartu tidak dikenal atau tidak aktif → `400 INVALID_CARD`.
+  - Kartu master (`tbl_card_masters`) → selalu `200`, baik saat ruang kosong
+    maupun saat ada meeting berjalan.
+  - Ruang **available** (tidak ada meeting aktif dalam jendela check-in hingga
+    selesai) → hanya kartu master; kartu karyawan ditolak `403 FORBIDDEN`.
+  - Meeting aktif dengan `door_access='any'` (default) → kartu master atau
+    kartu karyawan aktif mana pun → `200`.
+  - Meeting aktif dengan `door_access='invited'` → hanya kartu master,
+    organizer, atau peserta meeting; kartu karyawan lain ditolak
+    `403 FORBIDDEN`.
+- Endpoint CMS `POST /api/door-open` memakai JWT user dan hanya memverifikasi
+  kartu master atau kartu karyawan aktif (`400 INVALID_CARD` jika tidak
+  dikenal).
 
 ## 8. Laporan pemakaian
 

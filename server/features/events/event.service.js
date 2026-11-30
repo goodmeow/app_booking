@@ -545,11 +545,9 @@ export const updateEvents = async (body, principal) => {
   const scope = validScope(body.scope);
   if (scope !== "occurrence" && !access.series_id)
     throw badRequest("INVALID_SCOPE", "Series scope requires a recurring event");
-  const hasDoorAccess = Object.hasOwn(body, "door_access") || Object.hasOwn(body, "doorAccess");
-  const fallbackDoorAccess = access.door_access || "any";
-  const doorAccess = hasDoorAccess
-    ? validateDoorAccess(normalizeDoorAccess(body.door_access ?? body.doorAccess, fallbackDoorAccess))
-    : fallbackDoorAccess;
+  const rawDoorAccess = body.door_access ?? body.doorAccess;
+  const hasDoorAccess = rawDoorAccess != null && rawDoorAccess !== "";
+  const doorAccess = hasDoorAccess ? validateDoorAccess(normalizeDoorAccess(rawDoorAccess)) : null;
   const timezone = body.timezone || access.timezone || config.appTimezone;
   const header = validateHeader({
     subject: body.subject || access.subject,

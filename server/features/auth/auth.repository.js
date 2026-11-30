@@ -60,7 +60,7 @@ export const hasDoorCard = async (cardNumber) => {
     `SELECT 1
      WHERE EXISTS (
        SELECT 1 FROM tbl_card_masters
-       WHERE lower(card_number) = lower($1)
+       WHERE lower(btrim(card_number)) = lower(btrim($1))
      )
      OR EXISTS (
        SELECT 1

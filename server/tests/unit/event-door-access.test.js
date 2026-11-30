@@ -207,10 +207,104 @@ test("updateEvents updates door_access, preserves existing value when omitted, a
   storedDoorAccess = "invited";
   await updateEvents({ id: EVENT_ID, subject: "Renamed" }, employee);
   const preservedCall = calls.find((call) => call.text.includes("UPDATE tbl_events"));
-  assert.equal(preservedCall.values[7], "invited");
+  assert.equal(preservedCall.values[7], null);
 
   await assert.rejects(
     updateEvents({ id: EVENT_ID, door_access: "invalid" }, employee),
     (error) => error.status === 400 && error.code === "INVALID_DOOR_ACCESS",
   );
+});
+
+test("updateEvents preserves per-occurrence door_access on series update when omitted", async (t) => {
+  const SERIES_ID = "00000000-0000-4000-8000-000000000099";
+  const EVENT_TWO_ID = "00000000-0000-4000-8000-000000000012";
+  const calls = [];
+  mockQueries(t, (text, values) => {
+    calls.push({ text, values });
+    if (text.includes("FROM tbl_events e") && text.includes("is_attendee")) {
+      return {
+        rows: [
+          {
+            _id: EVENT_ID,
+            organizer_id: USER_ID,
+            booked_by: null,
+            subject: "Weekly Sync",
+            description: "-",
+            start_at: futureStart,
+            end_at: futureEnd,
+            timezone: "Asia/Jakarta",
+            series_id: SERIES_ID,
+            door_access: "any",
+            room_floors: ["2"],
+          },
+        ],
+      };
+    }
+    if (text.includes("WITH pivot AS")) {
+      return {
+        rows: [
+          {
+            _id: EVENT_ID,
+            organizer_id: USER_ID,
+            booked_by: null,
+            start_at: futureStart,
+            end_at: futureEnd,
+            timezone: "Asia/Jakarta",
+            series_id: SERIES_ID,
+            occurrence_index: 0,
+            door_access: "any",
+            room_floors: ["2"],
+          },
+          {
+            _id: EVENT_TWO_ID,
+            organizer_id: USER_ID,
+            booked_by: null,
+            start_at: futureStart,
+            end_at: futureEnd,
+            timezone: "Asia/Jakarta",
+            series_id: SERIES_ID,
+            occurrence_index: 1,
+            door_access: "invited",
+            room_floors: ["2"],
+          },
+        ],
+      };
+    }
+    if (text.includes("FROM tbl_event_details d")) {
+      return {
+        rows: [{ _id: DETAIL_ID, event_id: EVENT_ID, attendee_email: "room@test", room_id: ROOM_ID }],
+      };
+    }
+    if (text.includes("FROM tbl_users") && text.includes("type = 'room'")) {
+      return { rows: [{ _id: ROOM_ID, name: "Room 2", floor: "2" }] };
+    }
+    if (text.includes("UPDATE tbl_events")) {
+      const targetId = values[0];
+      const existingDoorAccess = targetId === EVENT_TWO_ID ? "invited" : "any";
+      return {
+        rows: [
+          {
+            _id: targetId,
+            subject: "Weekly Sync Updated",
+            start_at: futureStart,
+            end_at: futureEnd,
+            organizer: "emp@test",
+            description: "-",
+            series_id: SERIES_ID,
+            occurrence_index: targetId === EVENT_TWO_ID ? 1 : 0,
+            door_access: values[7] ?? existingDoorAccess,
+          },
+        ],
+      };
+    }
+    return { rows: [] };
+  });
+
+  const updated = await updateEvents({ id: EVENT_ID, scope: "series", subject: "Weekly Sync Updated" }, employee);
+  const updateCalls = calls.filter((call) => call.text.includes("UPDATE tbl_events"));
+  assert.equal(updateCalls.length, 2);
+  assert.equal(updateCalls[0].values[7], null);
+  assert.equal(updateCalls[1].values[7], null);
+  assert.equal(updated[0].door_access, "any");
+  assert.equal(updated[1].door_access, "invited");
 });
