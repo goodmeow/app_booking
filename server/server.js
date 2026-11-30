@@ -11,6 +11,7 @@ import { deleteExpiredAudit } from "./features/audit/audit.repository.js";
 import { findEventAudience } from "./features/events/event.repository.js";
 import { emitEventInvalidation } from "./socket/event-invalidation.js";
 import { log } from "./observability/logger.js";
+import { getRefCode } from "./lib/result-codes.js";
 
 validateRuntimeConfig();
 const port = config.serverPort;
@@ -31,14 +32,19 @@ app.use((err, req, res, next) => {
   if (!err) return next();
   const status = Number(err.status) || 500;
   const errorCode = err.code || (status === 500 ? "INTERNAL_ERROR" : "REQUEST_ERROR");
+  const refCode = err.refCode || getRefCode(errorCode, status);
   log(status >= 500 ? "error" : "info", "request_error", {
     request_id: req.requestId,
     status,
     error_code: errorCode,
+    ref_code: refCode,
   });
+  res.set("X-Result-Code", errorCode);
+  res.set("X-Ref-Code", refCode);
   res.status(status).json({
     error: status === 500 ? "Internal server error" : err.message,
     code: errorCode,
+    refCode,
     ...(err.details === undefined ? {} : { details: err.details }),
   });
 });

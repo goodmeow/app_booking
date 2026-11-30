@@ -5,6 +5,7 @@ import {
   signPrincipalToken,
   validateDoorCard,
 } from "./auth.service.js";
+import { withResultCode } from "../../lib/result-codes.js";
 
 export const signin = async (req, res, next) => {
   try {
@@ -16,7 +17,7 @@ export const signin = async (req, res, next) => {
       sameSite: "lax",
       maxAge: 24 * 60 * 60 * 1000,
     });
-    res.json({ token, user: publicPrincipal(principal) });
+    res.json(withResultCode("SIGNED_IN", { token, user: publicPrincipal(principal) }));
   } catch (error) {
     next(error);
   }
@@ -25,7 +26,7 @@ export const signin = async (req, res, next) => {
 export const signup = async (req, res, next) => {
   try {
     await registerEmployee(req.body);
-    res.status(201).json({ message: "Successfully signed up!" });
+    res.status(201).json(withResultCode("SIGNED_UP", { message: "Successfully signed up!" }));
   } catch (error) {
     next(error);
   }
@@ -33,13 +34,13 @@ export const signup = async (req, res, next) => {
 
 export const signout = (req, res) => {
   res.clearCookie("t", { httpOnly: true, sameSite: "lax" });
-  res.json({ message: "signed out" });
+  res.json(withResultCode("SIGNED_OUT", { message: "signed out" }));
 };
 
 export const doorOpen = async (req, res, next) => {
   try {
     await validateDoorCard(req.body.card_number);
-    res.json({ message: "Door opened" });
+    res.json(withResultCode("DOOR_OPENED", { message: "Door opened" }));
   } catch (error) {
     next(error);
   }

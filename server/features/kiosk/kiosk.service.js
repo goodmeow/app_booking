@@ -284,12 +284,12 @@ export const authorizeKioskDoor = async (cardNumber, room, deps = {}) => {
   const meetings = await loadDoorContext({ roomId: room._id, cardNumber: value });
   const meeting = activeDoorMeeting(meetings, now);
   if (!meeting) {
-    throw forbidden("Door is reserved for master cards when the room is available");
+    throw forbidden("Door is reserved for master cards when the room is available", "DOOR_MASTER_ONLY");
   }
 
   const doorAccess = meeting.door_access || "any";
   if (doorAccess === "invited" && !meeting.card_allowed) {
-    throw forbidden("Card is not authorized for this meeting");
+    throw forbidden("Card is not authorized for this meeting", "DOOR_INVITED_ONLY");
   }
 
   return { roomId: room._id, deviceId: room.deviceId };
@@ -384,18 +384,21 @@ export const getKioskSchedule = async (query, room) => {
   }));
 };
 
-const kioskActionContext = async ({ eventId, cardNumber, room }, execute) => {
+const kioskActionContext = async ({ eventId, cardNumber, room, forbiddenCode = "FORBIDDEN" }, execute) => {
   if (!isUuid(eventId) || !cardNumber) throw badRequest("INVALID_KIOSK_ACTION", "Event and card number are required");
   const context = await findKioskEventActionContext({ eventId, roomId: room._id, cardNumber }, execute);
   if (!context) throw notFound("Event not found for this room");
-  if (!context.card_allowed) throw forbidden("Card is not authorized for this meeting");
+  if (!context.card_allowed) throw forbidden("Card is not authorized for this meeting", forbiddenCode);
   return context;
 };
 
 export const checkInKioskEvent = async ({ event_id: eventId, card_number: cardNumber }, room) => {
   return withTransaction(async (client) => {
     const execute = (text, values) => client.query(text, values);
-    const context = await kioskActionContext({ eventId, cardNumber, room }, execute);
+    const context = await kioskActionContext(
+      { eventId, cardNumber, room, forbiddenCode: "CHECK_IN_NOT_ALLOWED" },
+      execute,
+    );
     const now = Date.now();
     const start = new Date(context.start_at).getTime();
     const opens = start - Number(context.early_minutes || 0) * MILLISECONDS_PER_MINUTE;
@@ -409,7 +412,10 @@ export const checkInKioskEvent = async ({ event_id: eventId, card_number: cardNu
 export const finishKioskEvent = async ({ event_id: eventId, card_number: cardNumber }, room) => {
   return withTransaction(async (client) => {
     const execute = (text, values) => client.query(text, values);
-    const context = await kioskActionContext({ eventId, cardNumber, room }, execute);
+    const context = await kioskActionContext(
+      { eventId, cardNumber, room, forbiddenCode: "EARLY_FINISH_NOT_ALLOWED" },
+      execute,
+    );
     const now = Date.now();
     if (
       !context.checked_in ||
@@ -504,7 +510,10 @@ export const extendKioskEvent = async ({ event_id: eventId, minutes, card_number
   const extra = clampMinutes(minutes, 15, 5, 60);
   return withTransaction(async (client) => {
     const execute = (text, values) => client.query(text, values);
-    const context = await kioskActionContext({ eventId, cardNumber, room }, execute);
+    const context = await kioskActionContext(
+      { eventId, cardNumber, room, forbiddenCode: "EXTEND_NOT_ALLOWED" },
+      execute,
+    );
     const now = Date.now();
     if (!context.checked_in) throw conflict("NOT_CHECKED_IN", "Only a checked-in meeting can be extended");
     if (now < new Date(context.start_at).getTime() || now >= new Date(context.end_at).getTime()) {
@@ -535,7 +544,10 @@ export const completeKioskEvent = async ({ event_id: eventId, card_number: cardN
 
   return runInTransaction(async (client) => {
     const execute = (text, values) => client.query(text, values);
-    const context = await resolveActionContext({ eventId, cardNumber: trimmedCard, room }, execute);
+    const context = await resolveActionContext(
+      { eventId, cardNumber: trimmedCard, room, forbiddenCode: "EARLY_FINISH_NOT_ALLOWED" },
+      execute,
+    );
     const now = typeof deps.now === "function" ? deps.now() : Date.now();
     if (
       !context.checked_in ||

@@ -5,6 +5,7 @@ const allowedFields = new Set([
   "status",
   "duration_ms",
   "error_code",
+  "ref_code",
   "operation",
   "count",
 ]);

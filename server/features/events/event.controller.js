@@ -12,6 +12,15 @@ import {
 } from "./event.service.js";
 import { findDetailEventId, findEventAudience, findMutationAudience } from "./event.repository.js";
 import { emitEventInvalidation, mergeEventAudiences } from "../../socket/event-invalidation.js";
+import { setResultHeaders, withResultCode } from "../../lib/result-codes.js";
+
+const sendSuccess = (res, code, result) => {
+  if (Array.isArray(result) || !result || typeof result !== "object") {
+    setResultHeaders(res, code);
+    return res.json(result);
+  }
+  return res.json(withResultCode(code, result));
+};
 
 const eventIdsFrom = (result) => {
   if (Array.isArray(result))
@@ -36,14 +45,14 @@ export const preview = run(async (req, res) => res.json(await previewEvents(req.
 export const create = run(async (req, res) => {
   const result = await createEvents(req.body, req.auth);
   notify(req, await findEventAudience(eventIdsFrom(result)));
-  res.status(200).json(result);
+  sendSuccess(res.status(200), "EVENT_CREATED", result);
 });
 export const update = run(async (req, res) => {
   const eventId = req.body?.id || req.body?.eventId || req.params.eventId;
   const before = await findMutationAudience(eventId, req.body?.scope || "occurrence");
   const result = await updateEvents({ ...req.body, id: eventId }, req.auth);
   notify(req, mergeEventAudiences(before, await findEventAudience(eventIdsFrom(result))));
-  res.json(result);
+  sendSuccess(res, "EVENT_UPDATED", result);
 });
 export const add = run(async (req, res) => {
   const result = await addAttendee(req.body, req.auth);
@@ -63,15 +72,15 @@ export const cancel = run(async (req, res) => {
   const before = await findMutationAudience(eventId, scope);
   const result = await cancelEvent(eventId, scope, req.auth);
   notify(req, before);
-  res.json(result);
+  sendSuccess(res, "EVENT_CANCELLED", result);
 });
 export const checkIn = run(async (req, res) => {
   const result = await checkInEvent(req.body, req.auth);
   notify(req, await findEventAudience(eventIdsFrom(result)));
-  res.json(result);
+  sendSuccess(res, "CHECKED_IN", result);
 });
 export const earlyFinish = run(async (req, res) => {
   const result = await earlyFinishEvent(req.body.event_id, req.auth);
   notify(req, await findEventAudience(eventIdsFrom(result)));
-  res.json(result);
+  sendSuccess(res, "MEETING_COMPLETED", result);
 });

@@ -111,7 +111,22 @@
     "invalidVisitor": "Periksa alamat email peserta yang diundang",
     "invalidOrganizer": "Karyawan yang dipilih tidak dapat menjadi organizer booking ini",
     "employeeIdExists": "ID karyawan sudah dipakai akun lain",
-    "setupCompleted": "Setup sudah diselesaikan pada instalasi ini"
+    "setupCompleted": "Setup sudah diselesaikan pada instalasi ini",
+    "codeLabel": "Kode",
+    "doorMasterOnly": "Ruangan sedang kosong. Hanya kartu master yang dapat membuka pintu; silakan pesan ruangan atau hubungi resepsionis",
+    "doorInvitedOnly": "Akses pintu khusus peserta meeting yang terdaftar. Hubungi penyelenggara atau resepsionis bila perlu bantuan",
+    "checkInNotAllowed": "Kartu ini tidak terdaftar sebagai penyelenggara atau peserta meeting untuk check-in",
+    "earlyFinishNotAllowed": "Kartu ini tidak memiliki izin untuk mengakhiri meeting lebih awal",
+    "extendNotAllowed": "Kartu ini tidak memiliki izin untuk memperpanjang meeting ini",
+    "floorRequired": "Akun Anda belum memiliki penetapan lantai. Hubungi admin untuk memperbarui akses lantai",
+    "floorRestricted": "Anda hanya dapat memesan ruangan pada lantai yang ditetapkan untuk akun Anda",
+    "notCheckedIn": "Meeting belum melakukan check-in sehingga belum dapat diperpanjang",
+    "extendWindow": "Meeting berada di luar jendela waktu perpanjangan",
+    "noFreeWindow": "Tidak ada slot kosong yang tersedia untuk booking cepat saat ini",
+    "signupDisabled": "Pendaftaran mandiri sedang dinonaktifkan. Hubungi admin untuk pembuatan akun",
+    "passwordChangeRequired": "Anda harus mengganti kata sandi terlebih dahulu sebelum melanjutkan",
+    "protectedAccount": "Akun ini dilindungi sistem dan tidak dapat diubah atau dihapus",
+    "roomAlreadyPaired": "Ruangan ini sudah terhubung dengan perangkat kiosk lain"
   },
   "messages": {
     "passwordRule": "Kata sandi minimal 8 karakter."

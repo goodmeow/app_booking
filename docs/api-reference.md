@@ -12,7 +12,8 @@ Dokumen ini menggantikan ringkasan di `README.md` bila ada perbedaan.
 | Auth user | `Authorization: Bearer <JWT>`; JWT HS256, `iss`/`aud` diperiksa, masa berlaku `JWT_EXPIRY_TOKEN` (default `1d`) |
 | Auth kiosk | Bearer JWT audience `360-scheduler-kiosk`, terikat `device_id`, `room_id`, dan `token_version` |
 | Cookie | Login CMS juga menaruh cookie `t` (httpOnly, `sameSite=lax`, 24 jam) |
-| Envelope error | `{ "error": "<pesan>", "code": "<KODE>", "details"?: ... }`; status 500 menyembunyikan pesan asli |
+| Envelope error | `{ "error": "<pesan>", "code": "<KODE>", "refCode": "<DOMAIN>-<HTTP>-<NO>", "details"?: ... }`; status 500 menyembunyikan pesan asli; header `X-Result-Code` dan `X-Ref-Code` ikut dikirim |
+| Kode hasil sukses | Aksi utama Fase 1 berbentuk objek menyertakan `code` dan `refCode` di level atas tanpa mengubah field lama; respons berbentuk array tetap berupa array dengan header `X-Result-Code` dan `X-Ref-Code`. Katalog pusat: `server/lib/result-codes.js` |
 | Rate limit | Header `RateLimit-Limit`, `RateLimit-Remaining`, `RateLimit-Reset`; kode `429 RATE_LIMITED` |
 | Trailing slash | Tidak dipakai route; Express tetap menerima `/users/` karena strict routing mati |
 | Zona waktu | Timestamp input wajib berakhiran `Z` atau offset (`+07:00`); tanggal kalender memakai `YYYYMMDD` |
@@ -182,10 +183,10 @@ pairing ulang bila ruangan diaktifkan kembali.
 
 | Method & path | Akses | Body / query | Sukses | Error penting |
 |---|---|---|---|---|
-| `GET /api/events` | JWT user | `start`,`end` (`YYYYMMDD`), `rooms` (UUID/email), `all=true` (admin) | `200` event terproyeksi (`organizer`, `booked_by`, `booked_by_name`, `room_floors`) | `400 INVALID_RANGE/RANGE_TOO_LARGE`, `404` ruangan |
-| `POST /api/events` | JWT user | single: array `{organizer,subject,description,start_date,end_date,timezone?,attendee_email}`; recurring: `{bookingKind:"recurring",subject,description,start,end,timezone,roomIds[],attendeeIds[],visitorEmails[],organizer_email?,recurrence{...}}` | `200 {series, occurrences}` atau array event legacy | `400 INVALID_EVENT/INVALID_RANGE/BOOKING_DURATION_LIMIT/INVALID_TIME/INVALID_TIMEZONE/INVALID_LOCAL_TIME/ROOM_REQUIRED/INVALID_ATTENDEE/INVALID_VISITOR/INVALID_BOOKING_KIND/INVALID_RECURRENCE/RECURRENCE_LIMIT/INVALID_ORGANIZER`, `403 FLOOR_REQUIRED/FLOOR_RESTRICTED/FORBIDDEN`, `409 ROOM_CONFLICT` |
+| `GET /api/events` | JWT user | `start`,`end` (`YYYYMMDD`), `rooms` (UUID/email), `all=true` (admin) | `200` event terproyeksi (`organizer`, `booked_by`, `booked_by_name`, `room_floors`, `door_access`) | `400 INVALID_RANGE/RANGE_TOO_LARGE`, `404` ruangan |
+| `POST /api/events` | JWT user | single: array `{organizer,subject,description,start_date,end_date,timezone?,door_access?,attendee_email}`; recurring: `{bookingKind:"recurring",subject,description,start,end,timezone,door_access?,roomIds[],attendeeIds[],visitorEmails[],organizer_email?,recurrence{...}}` | `200 {series, occurrences}` atau array event legacy | `400 INVALID_EVENT/INVALID_RANGE/BOOKING_DURATION_LIMIT/INVALID_TIME/INVALID_TIMEZONE/INVALID_LOCAL_TIME/ROOM_REQUIRED/INVALID_ATTENDEE/INVALID_VISITOR/INVALID_BOOKING_KIND/INVALID_RECURRENCE/RECURRENCE_LIMIT/INVALID_ORGANIZER/INVALID_DOOR_ACCESS`, `403 FLOOR_REQUIRED/FLOOR_RESTRICTED/FORBIDDEN`, `409 ROOM_CONFLICT` |
 | `POST /api/events/preview` | JWT user | body sama dengan create | `200 {occurrences, conflicts, conflictTotal, conflictsTruncated}` | `400` (semua validasi create), `401` |
-| `PUT /api/events` | JWT user | `{id\|eventId, scope:"occurrence"\|"following"\|"series", subject?, start?, end?, timezone?, attendees?:[{attendee_email}]}` | `200` daftar event terbarui | `400 INVALID_SCOPE`, `403`, `404`, `409 ROOM_CONFLICT` |
+| `PUT /api/events` | JWT user | `{id\|eventId, scope:"occurrence"\|"following"\|"series", subject?, start?, end?, timezone?, door_access?, attendees?:[{attendee_email}]}` | `200` daftar event terbarui | `400 INVALID_SCOPE/INVALID_DOOR_ACCESS`, `403`, `404`, `409 ROOM_CONFLICT` |
 | `PATCH /api/events/:eventId` | JWT user | sama dengan `PUT /api/events` | `200` | idem |
 | `PUT /api/events/delete` | JWT user | query `event_id`, `scope`; body `scope` opsional | `200` event ter-cancel | `400 INVALID_SCOPE`, `403`, `404` |
 | `DELETE /api/events/:eventId` | JWT user | query/body `scope` | `200` | `400`, `403`, `404` |
@@ -258,13 +259,13 @@ Catatan penting:
 | `GET /api/kiosk/context` | Token kiosk | – | `200 {room, device, timezone, serverTime, cmsVersion, settings}` | `401 KIOSK_AUTH_REQUIRED/INVALID_KIOSK_TOKEN/INACTIVE_KIOSK_DEVICE` |
 | `GET /api/kiosk/schedule` | Token kiosk | `start`,`end` (`YYYYMMDD`) | `200` jadwal terproyeksi, termasuk `checkedInAt` (ISO atau `null`) | `400 INVALID_RANGE/INVALID_TIME`, `401` |
 | `DELETE /api/kiosk/device` | Token kiosk | – | `200 {id,status:"revoked"}` | `401`, `404` |
-| `POST /api/kiosk/door-open` | Token kiosk | `{card_number}` | `200 {message}` | `400 INVALID_CARD`, `401`, `429` |
-| `PUT /api/kiosk/events/check-in` | Token kiosk | `{event_id, card_number}` | `200` event | `400 INVALID_KIOSK_ACTION`, `403`, `404`, `409 CHECK_IN_WINDOW/ALREADY_CHECKED_IN` |
-| `POST /api/kiosk/events/extend` | Token kiosk | `{event_id, card_number, minutes?}` (5–60, default 15) | `200 {id,start,end,extendedMinutes}` | `400 INVALID_CARD/INVALID_KIOSK_ACTION`, `403` (kartu bukan organizer/peserta/master), `404`, `409 NOT_CHECKED_IN/EXTEND_WINDOW/ROOM_CONFLICT`, `429` |
-| `POST /api/kiosk/events/complete` | Token kiosk | `{event_id}` | `200 {id,finishedAt}` | `400`, `404`, `409 EARLY_FINISH_WINDOW` |
-| `POST /api/kiosk/events/instant` | Token kiosk | `{card_number, minutes?, until_next?}` | `200 {id,start,end,checkedIn,untilNext}` | `400 INVALID_CARD`, `403 FLOOR_REQUIRED/FLOOR_RESTRICTED`, `409 NO_FREE_WINDOW/ROOM_CONFLICT`, `429` |
-| `POST /api/kiosk/events/book` | Token kiosk | `{card_number, start, end}` (hari ini, ISO) | `200 {id,start,end,checkedIn,scheduled}` | `400 INVALID_TIME/INVALID_CARD`, `403 FLOOR_*`, `409 ROOM_CONFLICT`, `429` |
-| `PUT /api/kiosk/events/early-finish` | Token kiosk | `{event_id, card_number}` | `200` event | `400`, `403`, `404`, `409 EARLY_FINISH_WINDOW` |
+| `POST /api/kiosk/door-open` | Token kiosk | `{card_number}` | `200 {message, code, refCode}` | `400 INVALID_CARD`, `401`, `403 DOOR_MASTER_ONLY` (ruang kosong, hanya kartu master) / `DOOR_INVITED_ONLY` (meeting `door_access="invited"`, non-peserta), `429` |
+| `PUT /api/kiosk/events/check-in` | Token kiosk | `{event_id, card_number}` | `200` event (+ `code`, `refCode`) | `400 INVALID_KIOSK_ACTION`, `403 CHECK_IN_NOT_ALLOWED`, `404`, `409 CHECK_IN_WINDOW/ALREADY_CHECKED_IN` |
+| `POST /api/kiosk/events/extend` | Token kiosk | `{event_id, card_number, minutes?}` (5–60, default 15) | `200 {id,start,end,extendedMinutes,code,refCode}` | `400 INVALID_CARD/INVALID_KIOSK_ACTION`, `403 EXTEND_NOT_ALLOWED` (kartu bukan organizer/peserta/master), `404`, `409 NOT_CHECKED_IN/EXTEND_WINDOW/ROOM_CONFLICT`, `429` |
+| `POST /api/kiosk/events/complete` | Token kiosk | `{event_id}` | `200 {id,finishedAt,code,refCode}` | `400`, `404`, `409 EARLY_FINISH_WINDOW` |
+| `POST /api/kiosk/events/instant` | Token kiosk | `{card_number, minutes?, until_next?}` | `200 {id,start,end,checkedIn,untilNext,code,refCode}` | `400 INVALID_CARD`, `403 FLOOR_REQUIRED/FLOOR_RESTRICTED`, `409 NO_FREE_WINDOW/ROOM_CONFLICT`, `429` |
+| `POST /api/kiosk/events/book` | Token kiosk | `{card_number, start, end}` (hari ini, ISO) | `200 {id,start,end,checkedIn,scheduled,code,refCode}` | `400 INVALID_TIME/INVALID_CARD`, `403 FLOOR_*`, `409 ROOM_CONFLICT`, `429` |
+| `PUT /api/kiosk/events/early-finish` | Token kiosk | `{event_id, card_number}` | `200` event (+ `code`, `refCode`) | `400`, `403 EARLY_FINISH_NOT_ALLOWED`, `404`, `409 EARLY_FINISH_WINDOW` |
 
 Batas rate kiosk per 15 menit: `door-open` 60, `extend`/`complete` 60,
 `instant`/`book` 30, `refresh` 60 (hanya permintaan gagal yang dihitung).
@@ -272,7 +273,11 @@ Batas rate kiosk per 15 menit: `door-open` 60, `extend`/`complete` 60,
 Aturan tambahan:
 - `extend` wajib membawa `card_number`. Server memverifikasi kartu milik
   organizer, peserta meeting, atau kartu master (aturan yang sama dengan
-  check-in); kartu lain ditolak `403`. Ini bukan pembatasan UI saja.
+  check-in dan early-finish); kartu lain ditolak `403 EXTEND_NOT_ALLOWED`
+  (`CHECK_IN_NOT_ALLOWED` untuk check-in, `EARLY_FINISH_NOT_ALLOWED` untuk
+  early-finish). Ini bukan pembatasan UI saja.
+- Panduan cepat membaca `refCode` yang tampil di layar tablet kiosk tersedia di
+  [docs/receptionist-code-guide.md](./receptionist-code-guide.md).
 - `context.cmsVersion` diisi versi `package.json` server (mis. `3.15.22`) agar
   baris status kiosk di atas jam bisa menampilkan versi APK dan versi CMS
   sekaligus.

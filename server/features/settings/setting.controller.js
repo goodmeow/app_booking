@@ -1,4 +1,5 @@
 import { badRequest, HttpError, notFound } from "../../lib/http-error.js";
+import { withResultCode } from "../../lib/result-codes.js";
 import { deleteCard, getSettings, insertCard, listCards, updateCard, updateSettings } from "./setting.repository.js";
 import { runBackup, safeDirectory } from "./backup.service.js";
 import { withTransaction } from "../../db/pool.js";
@@ -131,7 +132,7 @@ export const update = run(async (req, res) => {
     }
   });
   req.io?.emit("response:setting", { type: "settings:changed" });
-  res.json({ status: "updated", message: "Setting successfully updated" });
+  res.json(withResultCode("SETTINGS_UPDATED", { status: "updated", message: "Setting successfully updated" }));
 });
 export const cards = run(async (req, res) => res.json(await listCards(req.query.card_number)));
 export const backupNow = run(async (req, res) => {

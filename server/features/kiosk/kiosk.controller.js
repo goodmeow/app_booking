@@ -17,6 +17,7 @@ import {
 } from "./kiosk.service.js";
 import { findEventAudience } from "../events/event.repository.js";
 import { emitEventInvalidation } from "../../socket/event-invalidation.js";
+import { withResultCode } from "../../lib/result-codes.js";
 
 const run = (handler) => async (req, res, next) => {
   try {
@@ -66,34 +67,34 @@ export const deprovision = run(async (req, res) => {
 export const checkIn = run(async (req, res) => {
   const result = await checkInKioskEvent(req.body, req.kiosk);
   emitEventInvalidation(req.io, await findEventAudience([result?._id]));
-  res.json(result);
+  res.json(withResultCode("CHECKED_IN", result));
 });
 export const doorOpen = run(async (req, res) => {
   await authorizeKioskDoor(req.body?.card_number, req.kiosk);
-  res.json({ message: "Door opened" });
+  res.json(withResultCode("DOOR_OPENED", { message: "Door opened" }));
 });
 export const extendEvent = run(async (req, res) => {
   const result = await extendKioskEvent(req.body || {}, req.kiosk);
   emitEventInvalidation(req.io, await findEventAudience([result?.id]));
-  res.json(result);
+  res.json(withResultCode("MEETING_EXTENDED", result));
 });
 export const completeEvent = run(async (req, res) => {
   const result = await completeKioskEvent(req.body || {}, req.kiosk);
   emitEventInvalidation(req.io, await findEventAudience([result?.id]));
-  res.json(result);
+  res.json(withResultCode("MEETING_COMPLETED", result));
 });
 export const instantBooking = run(async (req, res) => {
   const result = await instantKioskBooking(req.body || {}, req.kiosk);
   emitEventInvalidation(req.io, await findEventAudience([result?.id]));
-  res.json(result);
+  res.json(withResultCode("INSTANT_BOOKED", result));
 });
 export const bookSlot = run(async (req, res) => {
   const result = await bookKioskSlot(req.body || {}, req.kiosk);
   emitEventInvalidation(req.io, await findEventAudience([result?.id]));
-  res.json(result);
+  res.json(withResultCode("SCHEDULED_BOOKED", result));
 });
 export const earlyFinish = run(async (req, res) => {
   const result = await finishKioskEvent(req.body, req.kiosk);
   emitEventInvalidation(req.io, await findEventAudience([result?._id]));
-  res.json(result);
+  res.json(withResultCode("MEETING_COMPLETED", result));
 });

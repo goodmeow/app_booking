@@ -74,7 +74,8 @@ test("authorizeKioskDoor allows only master cards when the room is available", a
     }),
     (error) =>
       error.status === 403 &&
-      error.code === "FORBIDDEN" &&
+      error.code === "DOOR_MASTER_ONLY" &&
+      error.refCode === "DR-403-1" &&
       error.message === "Door is reserved for master cards when the room is available",
   );
 });
@@ -100,7 +101,10 @@ test("authorizeKioskDoor enforces invited-only meetings for employees while allo
       now: runningNow,
     }),
     (error) =>
-      error.status === 403 && error.code === "FORBIDDEN" && error.message === "Card is not authorized for this meeting",
+      error.status === 403 &&
+      error.code === "DOOR_INVITED_ONLY" &&
+      error.refCode === "DR-403-2" &&
+      error.message === "Card is not authorized for this meeting",
   );
 
   const activeInvitedAllowed = meeting("2026-11-04T10:00:00+07:00", "2026-11-04T11:00:00+07:00", 10, true, "invited");

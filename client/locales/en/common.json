@@ -111,7 +111,22 @@
     "invalidVisitor": "Check the invited guest email addresses",
     "invalidOrganizer": "The selected employee cannot be the organizer of this booking",
     "employeeIdExists": "Employee ID is already used by another account",
-    "setupCompleted": "Setup has already been completed on this installation"
+    "setupCompleted": "Setup has already been completed on this installation",
+    "codeLabel": "Code",
+    "doorMasterOnly": "This room is currently available. Only a master card can open the door; please book the room or contact reception",
+    "doorInvitedOnly": "Door access is restricted to invited meeting participants. Contact the organizer or reception for assistance",
+    "checkInNotAllowed": "This card is not authorized as an organizer or participant to check in to this meeting",
+    "earlyFinishNotAllowed": "This card is not authorized to finish this meeting early",
+    "extendNotAllowed": "This card is not authorized to extend this meeting",
+    "floorRequired": "Your account does not have an assigned floor yet. Contact an admin to update your floor access",
+    "floorRestricted": "You can only book rooms on the floor assigned to your account",
+    "notCheckedIn": "This meeting must be checked in before it can be extended",
+    "extendWindow": "This meeting is outside the allowed extension window",
+    "noFreeWindow": "No free time slot is currently available for instant booking",
+    "signupDisabled": "Self-registration is currently disabled. Contact an admin to create an account",
+    "passwordChangeRequired": "You must change your password before continuing",
+    "protectedAccount": "This account is protected and cannot be modified or deleted",
+    "roomAlreadyPaired": "This room is already paired with another kiosk device"
   },
   "messages": {
     "passwordRule": "Password must be at least 8 characters."
