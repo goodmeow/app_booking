@@ -170,7 +170,7 @@ const Menu = () => {
                     }}
                   >
                     <Space size={8}>
-                      <Avatar size={28} icon={<UserOutlined />} style={{ background: "#2FB46A", color: "#0A1F14" }} />
+                      <Avatar size={28} icon={<UserOutlined />} style={{ background: "#E6A817", color: "#2A3439" }} />
                       {screens.xl ? (
                         <span
                           style={{

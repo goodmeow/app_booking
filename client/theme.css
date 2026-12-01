@@ -74,3 +74,10 @@ body {
 .fc .fc-timegrid-now-indicator-arrow {
   border-color: var(--fc-now-indicator-color);
 }
+
+/* Display face for page and section titles; UI text stays Public Sans. */
+h1,
+h2,
+h3 {
+  font-family: "Source Serif 4", Georgia, serif;
+}
