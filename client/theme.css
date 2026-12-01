@@ -81,3 +81,14 @@ h2,
 h3 {
   font-family: "Source Serif 4", Georgia, serif;
 }
+
+/* Card and section titles follow the display face; body stays Public Sans. */
+.ant-card-head-title {
+  font-family: "Source Serif 4", Georgia, serif;
+  font-weight: 600;
+}
+
+h4,
+h5 {
+  font-family: "Source Serif 4", Georgia, serif;
+}

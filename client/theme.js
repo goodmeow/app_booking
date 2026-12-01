@@ -7,7 +7,9 @@ import { theme as antdTheme } from "antd";
 export const createAppTheme = (mode = "dark") => {
   const dark = mode === "dark";
   const gold = "#E6A817";
-  const goldText = dark ? gold : "#8A6400";
+  // Light mode follows the RMH newsletter blue (#005C96); dark mode keeps the
+  // Prasada gunmetal and gold. Both primaries pass WCAG AA as text.
+  const primary = dark ? gold : "#005C96";
   const success = dark ? "#3DDC84" : "#0B6B3A";
   const warning = dark ? "#FFB800" : "#8A5A00";
   const error = dark ? "#FF8A80" : "#B3261E";
@@ -16,8 +18,8 @@ export const createAppTheme = (mode = "dark") => {
   return {
     algorithm: dark ? antdTheme.darkAlgorithm : antdTheme.defaultAlgorithm,
     token: {
-      colorPrimary: goldText,
-      colorLink: goldText,
+      colorPrimary: primary,
+      colorLink: primary,
       colorSuccess: success,
       colorWarning: warning,
       colorError: error,
@@ -47,8 +49,8 @@ export const createAppTheme = (mode = "dark") => {
             darkItemSelectedColor: "#2A3439",
           }
         : {
-            itemSelectedBg: gold,
-            itemSelectedColor: "#2A3439",
+            itemSelectedBg: "#005C96",
+            itemSelectedColor: "#FFFFFF",
           },
       Table: {
         headerBg: dark ? "#242E34" : "#F5F7FA",
