@@ -501,14 +501,41 @@ Fase 10A kios (pairing 1 tablet/ruangan, revocation, proyeksi privasi,
 state warna) dan 10B UX (kalender, multi-day, recurring, i18n en/id).
 
 ### Ver 3 - Gelombang 2026-10 (selesai)
-- Rev 1: Add Meeting rombak (zona waktu otomatis, One Time/Recurring,
-  pisah tanggal/jam, 24 jam tanpa AM/PM), email tamu divalidasi client.
-- Rev 2: jam tablet selaras server (`serverTime` + offset tersimpan).
-- Rev 3: tablet dan laptop satu segment LAN (portproxy, IP statis,
-  network security config APK), HTTPS server + trust anchor CA tablet.
-- Rev 4: `npm audit fix` non-breaking (temuan 22 menjadi 3, dev-only).
-- Rev 5: README baru, skrip deploy Ubuntu 22.04, tombol unduh APK di CMS,
-  APK masuk distribusi `/apk/kiosk-release.apk`.
+Gelombang ini dibuka dengan lima Rev yang menata alur Add Meeting,
+sinkronisasi jam tablet, akses LAN, dependensi, dan distribusi APK. Tanggal
+entri mengikuti commit pada riwayat git.
+
+### Ver 3 Rev 1 - 2026-10-22
+- Add Meeting dirombak: zona waktu otomatis, pilihan One Time/Recurring,
+  tanggal dan jam dipisah, format 24 jam tanpa AM/PM, dan email tamu
+  divalidasi di client sebelum dikirim.
+- Commit: `ebca46d` (form tanggal/jam terpisah, recurrence monthly),
+  `596bb4a` (24 jam, recurring tanpa tanggal selesai), `b73434c` (validasi
+  tamu).
+
+### Ver 3 Rev 2 - 2026-10-22
+- Jam tablet diselaraskan dengan server: kiosk menerima `serverTime`, tablet
+  menyimpan offset dan memakainya saat koneksi putus.
+- Commit: `596bb4a` (`serverTime` di `app_booking`) dan `6720d49` di
+  `kioskapp` (jam tablet dikalibrasi waktu server).
+
+### Ver 3 Rev 3 - 2026-10-23
+- Tablet dan laptop disatukan di satu segmen LAN: portproxy Windows
+  menggantikan `adb reverse`, IP statis, network security config APK, HTTPS
+  server dengan trust anchor CA di tablet.
+- Commit: `6a3bb1c` (`app_booking`, catatan portproxy), `a140433`,
+  `23460c4`, dan `830607f` (`kioskapp`, cleartext LAN dan trust anchor CA).
+
+### Ver 3 Rev 4 - 2026-10-23
+- `npm audit fix` non-breaking: temuan 22 menjadi 3, semuanya dev-only.
+- Commit: `f63cb00`.
+
+### Ver 3 Rev 5 - 2026-10-23
+- README diselaraskan dengan state saat itu, skrip deploy Ubuntu Server 22.04,
+  tombol unduh APK di CMS, dan APK masuk distribusi
+  `/apk/kiosk-release.apk`.
+- Commit: `488affe` (README), `e5e1c7a` (deploy Ubuntu), `cade3b4`
+  (distribusi APK).
 
 ### Ver 3 Rev 6 - 2026-10-23 (selesai)
 - FormDialog CMS diperbaiki: DialogContent tidak mendukung prop component
