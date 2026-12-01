@@ -97,10 +97,19 @@ dipakai juga sebagai acuan token CMS di `client/theme.js`.
 | `occupied` | rapat berjalan | `#7A1A15` | `#B3261E` | 4 | `state_occupied` |
 | `offline` | tablet tidak mengirim data | `#2A323C` | `#A9B3BF` | 6 | `state_offline` |
 
-Turunan token CMS (`client/theme.js`, mode gelap): primary `#2FB46A`
-(dark `#0B6B3A`, light `#3DDC84`), secondary/warning `#FFB800`, error `#FF8A80`,
-background `#11151B` / paper `#171E26`, teks `#EDF2F6` / `#9FB0BF`, radius 10,
-AppBar `#0C1014`.
+Turunan token CMS (`client/theme.js`) sekarang dua mode:
+
+- **Mode terang (RMH)**: primary, link, dan header `#005C96`; menu aktif biru
+  dengan teks putih; permukaan `#F3F6F9` / `#FFFFFF`; teks `#11151B` /
+  `#5A6673`.
+- **Mode gelap (Prasada)**: primary dan link gold `#E6A817`; permukaan
+  gunmetal `#1E262B` / `#242E34`; header `#2A3439`; teks `#EDF2F6` /
+  `#A9B3BF`; menu aktif gold dengan teks gunmetal.
+- Status tetap sama di kedua mode: success `#0B6B3A` / `#3DDC84`, warning
+  `#8A5A00` / `#FFB800`, error `#B3261E` / `#FF8A80`; radius 10.
+- Gold hanya dipakai di mode gelap, biru RMH hanya di mode terang. Aksen
+  dekoratif RMH (biru muda `#409FD2`, oranye `#D49015`) tidak dipakai untuk
+  teks.
 
 Catatan verifikasi: halaman kiosk versi web di CMS (`client/kiosk/kiosk-state.js`)
 masih memakai tabel warna lama (`available #44865a`, `awaitingCheckIn #8a6d00`,
@@ -112,7 +121,8 @@ menyamakan tabel web itu belum dilakukan.
 - Font utama: **Public Sans** (self-hosted, `public/fonts/PublicSans-latin.woff2`,
   weight 500–800), fallback Inter → system UI.
 - Inter (self-hosted) dan Source Serif 4 tersedia di `client/fonts.css`; Source
-  Serif 4 dipakai halaman kiosk web untuk judul.
+  Serif 4 dipakai judul halaman CMS (h1-h3 dan judul kartu) serta judul kiosk
+web.
 - Tone: gelap, tenang, kontras tinggi untuk layar ruangan; aksen hijau untuk
   "boleh dipakai", kuning untuk "segera mulai", merah untuk "sedang dipakai".
 - Huruf kapital berjarak lebar hanya untuk label kecil (mis. `RoomBooking` di

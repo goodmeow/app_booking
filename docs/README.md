@@ -4,7 +4,7 @@ Peta seluruh dokumentasi proyek. Mulai dari
 [`handover/START-HERE.md`](handover/START-HERE.md) bila baru bergabung, atau
 dari [`../README.md`](../README.md) untuk instalasi cepat.
 
-Versi acuan dokumen: CMS/API **3.15.22** (Ver 3 Rev 38), APK kiosk **1.5.9**
+Versi acuan dokumen: CMS/API **3.15.23** (Ver 3 Rev 39), APK kiosk **1.5.9**
 (versionCode 36). Build tag APK terakhir yang tercatat di riwayat rilis
 `public/apk/README.md`; setiap perubahan versi dicatat di
 [`VERSIONING.md`](VERSIONING.md).

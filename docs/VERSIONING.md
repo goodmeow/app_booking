@@ -25,10 +25,13 @@ Alur default setiap bump versi (wajib, bukan opsional):
    tes client, dan tes unit server.
 3. Naikkan versi, lalu tambah baris riwayat di bawah.
 
-## Posisi saat ini (Ver 3 Rev 38)
+## Posisi saat ini (Ver 3 Rev 39)
 
-- CMS + API: **Ver 3 Rev 38**, `package.json` `3.15.22`, ditampilkan di footer
-  semua halaman CMS (dari package.json). Rev 38 (`4d57757`) menandai rilis APK
+- CMS + API: **Ver 3 Rev 39**, `package.json` `3.15.23`, ditampilkan di footer
+  semua halaman CMS (dari package.json). Rev 39 (2026-12-01) menambah tema dua
+  mode (terang RMH, gelap Prasada) dan memperbaiki pencarian nama di picker
+  on-behalf untuk pengelola user; rincian ada di riwayat di bawah. Rev 38
+  (`4d57757`) menandai rilis APK
   kiosk **1.5.9 (36)** beserta penyelarasan dokumen; perubahan server, API, dan
   migrasi akses pintu (`032_event_door_access.sql`) berasal dari Rev 37
   (`2ae3313`) dan wajib diterapkan saat upgrade dari `3.15.20`/`3.15.21`. Rev 37
@@ -59,7 +62,7 @@ Alur default setiap bump versi (wajib, bukan opsional):
   di `public/apk/kiosk-release.apk`: 21.553.648 byte, SHA-256
   `9d0b2ac46b45976d5e7f1bef07f3d3b87c44784fb9c92855e0976a7347aee153`.
   Baris status di atas jam menampilkan versi APK + versi CMS yang disajikan
-  server (`v1.5.9 (36) · CMS 3.15.22` pada rilis ini) disertai tombol
+  server (`v1.5.9 (36) · CMS 3.15.23` setelah deploy berikutnya) disertai tombol
   **Update** inline sehingga OTA bisa dimulai tanpa membuka menu tablet. Build
   membawa tombol **Buka pintu** kotak besar di tengah yang sejajar dengan baris
   aksi hijau. Badge mode pintu dan
@@ -116,7 +119,25 @@ Alur default setiap bump versi (wajib, bukan opsional):
 
 ## Riwayat
 
-### Ver 3 Rev 38 - 2026-11-28 (rilis saat ini)
+### Ver 3 Rev 39 - 2026-12-01 (rilis saat ini)
+- Tema dua mode di CMS. Mode terang memakai palet RMH dari buletin Kaba Raya:
+  biru `#005C96` untuk primary, link, header, dan menu aktif. Mode gelap tetap
+  Prasada: gunmetal `#2A3439` dan gold `#E6A817`. Header tidak lagi hitam
+  hardcoded, brand text memakai Source Serif 4, dan menu aktif memakai teks
+  putih di biru atau gunmetal di gold. File: `client/theme.js`,
+  `client/core/Menu.js`, `client/theme.css`, `DESIGN.md`.
+- Perbaikan `GET /users?q=`: pencarian nama kini berlaku juga untuk akun yang
+  punya akses manajemen user, sehingga picker on-behalf tidak lagi menerima
+  seluruh daftar karyawan. Label id menjadi "Pesan atas nama karyawan
+  (opsional)".
+- Perbaikan test `event-door-access` yang memanggil `mockQueries` tidak
+  terdefinisi.
+- `package.json` dan `package-lock.json` naik ke `3.15.23`. Tidak ada migrasi
+  baru; APK kiosk tetap `1.5.9 (36)`.
+- Verifikasi: unit server **140/140**, client **111/111**, build client lulus,
+  lint 0 error. UAT live masih CMS `3.15.22` sampai deploy berikutnya.
+
+### Ver 3 Rev 38 - 2026-11-28
 - APK kiosk **1.5.9 (36)** ditebar di `public/apk/kiosk-release.apk`
   (2026-11-28, commit kioskapp `6a61885`): 21.553.648 byte, SHA-256
   `9d0b2ac46b45976d5e7f1bef07f3d3b87c44784fb9c92855e0976a7347aee153`.

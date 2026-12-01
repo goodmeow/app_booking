@@ -1,7 +1,7 @@
 # CMS / Web Admin `app_booking` — breakdown halaman
 
 Dokumen ini memetakan halaman-halaman web admin (CMS) beserta isi, API, dan
-lokasi kodenya. Versi yang didokumentasikan: CMS/API **3.15.22** (Ver 3 Rev 38).
+lokasi kodenya. Versi yang didokumentasikan: CMS/API **3.15.23** (Ver 3 Rev 39).
 Terakhir diperbarui: 2026-11-28 (hanya baris versi).
 
 ## 1. Ringkasan teknis

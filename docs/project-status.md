@@ -9,9 +9,9 @@ otomatis.
 
 | Item | Nilai |
 |---|---|
-| CMS/API | **3.15.22** (Ver 3 Rev 38) |
+| CMS/API | **3.15.23** (Ver 3 Rev 39) |
 | APK kiosk | **1.5.9 (36)** |
-| Deploy UAT live terakhir | **`4d57757`** (2026-11-28) |
+| Deploy UAT live terakhir | **`1e7a545`** (CMS 3.15.22, 2026-11-30) |
 | Migrasi terakhir | `032_event_door_access.sql` |
 | UAT local test bed | `http://127.0.0.1:8082` — tidak aktif saat audit (connection refused) |
 | UAT live | `http://<uat-host>:8082` (`uat-tunnel`) — app/web/db sehat, menyajikan CMS 3.15.22 (`032_event_door_access.sql`) |
@@ -43,7 +43,7 @@ otomatis.
 
 ## Sudah selesai
 
-- CMS/API 3.15.22 (Ver 3 Rev 38), APK 1.5.9 (36), branding upload, week start,
+- CMS/API 3.15.23 (Ver 3 Rev 39), APK 1.5.9 (36), branding upload, week start,
   backup settings.
 - **Resepsionis**: tombol Edit/Batalkan mengikuti flag `can_mutate`; meeting
   karyawan di lantai akses resepsionis bisa dibatalkan.
@@ -151,6 +151,9 @@ otomatis.
   menu, 401, drawer, editor, management) lulus verify (client 102/102, unit
   98/98), dideploy ke UAT local + UAT live 2026-11-23, commit `fea8925`; APK
   tetap 1.5.2 (29).
+- [x] Rilis **3.15.23 (Ver 3 Rev 39)** — 2026-12-01: tema dua mode (RMH
+  terang, Prasada gelap), pencarian nama di picker on-behalf, perbaikan
+  test; unit server 140/140, client 111/111; belum dideploy ke UAT.
 - [x] Rilis **3.15.22 (Ver 3 Rev 38)** dan APK kiosk **1.5.9 (36)** —
   2026-11-28, commit `4d57757` (commit kioskapp `6a61885`); tombol Buka pintu,
   status/versi di atas jam, dan Update inline. Jalur OTA 1.5.8 (35) -> 1.5.9

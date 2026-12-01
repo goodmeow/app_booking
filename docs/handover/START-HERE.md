@@ -59,7 +59,7 @@ operator, jangan ditulis di repo. Detail prosedur ada di
 | Database | `database/migrations/` (urut), seed disposable di `database/seeds/` |
 | Test | `server/tests/unit|parity|regression`, `client/tests` |
 | Deploy Ubuntu 22.04 | `deploy/` (lihat `deploy/README.md`) |
-| Versi & riwayat | `docs/VERSIONING.md`, `package.json` (`3.15.22` = Ver 3 Rev 38), APK kiosk `1.5.9` (code 36) |
+| Versi & riwayat | `docs/VERSIONING.md`, `package.json` (`3.15.23` = Ver 3 Rev 39), APK kiosk `1.5.9` (code 36) |
 
 ## 4. Alur kiosk singkat
 

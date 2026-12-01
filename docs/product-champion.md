@@ -6,7 +6,7 @@ memanggil tim teknis. Aturan yang mengikat tetap
 [`business-processes.md`](business-processes.md); dokumen ini menjelaskan
 _apa yang harus dilakukan_, bukan detail kode.
 
-Versi acuan: CMS/API **3.15.22** (Ver 3 Rev 38), APK kiosk **1.5.9 (36)**.
+Versi acuan: CMS/API **3.15.23** (Ver 3 Rev 39), APK kiosk **1.5.9 (36)**.
 
 ## 1. Peran dan wewenang
 
