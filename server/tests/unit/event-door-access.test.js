@@ -219,7 +219,7 @@ test("updateEvents preserves per-occurrence door_access on series update when om
   const SERIES_ID = "00000000-0000-4000-8000-000000000099";
   const EVENT_TWO_ID = "00000000-0000-4000-8000-000000000012";
   const calls = [];
-  mockQueries(t, (text, values) => {
+  setupPoolMock((text, values) => {
     calls.push({ text, values });
     if (text.includes("FROM tbl_events e") && text.includes("is_attendee")) {
       return {
