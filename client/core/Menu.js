@@ -16,6 +16,7 @@ const { Header } = Layout;
 const BrandLockup = () => {
   const { t } = useTranslation("common");
   const { token } = theme.useToken();
+  const { mode } = useThemeMode();
   const { data: branding } = useGetBrandingQuery();
   const mark = branding?.assets?.mark;
   const wordmark = branding?.assets?.wordmark;
@@ -44,12 +45,12 @@ const BrandLockup = () => {
         {showName ? (
           <Typography.Text
             style={{
-              fontSize: 10.5,
-              fontWeight: 700,
+              fontFamily: '"Source Serif 4", Georgia, serif',
+              fontSize: 18,
+              fontWeight: 600,
               lineHeight: 1,
-              letterSpacing: "0.4em",
-              textTransform: "uppercase",
-              color: token.colorPrimary,
+              letterSpacing: "0.06em",
+              color: mode === "dark" ? "#E6A817" : "#FFFFFF",
             }}
           >
             {branding?.brand_name || t("brand.name")}
@@ -62,10 +63,12 @@ const BrandLockup = () => {
 
 const MenuLink = ({ to, children }) => {
   const location = useLocation();
+  const { mode } = useThemeMode();
   const active = location.pathname === to;
+  const activeColor = mode === "dark" ? "#2A3439" : "#FFFFFF";
   return (
     <Link to={to}>
-      <Button type={active ? "primary" : "text"} style={active ? { color: "#0A1F14" } : { color: "#EDF2F6" }}>
+      <Button type={active ? "primary" : "text"} style={active ? { color: activeColor } : { color: "#EDF2F6" }}>
         {children}
       </Button>
     </Link>
@@ -126,8 +129,8 @@ const Menu = () => {
           alignItems: "center",
           gap: 24,
           padding: "0 24px",
-          background: "#0C1014",
-          borderBottom: "1px solid rgba(235,244,240,0.10)",
+          background: themeMode === "dark" ? "#2A3439" : "#005C96",
+          borderBottom: "1px solid rgba(255,255,255,0.16)",
         }}
       >
         <BrandLockup />
@@ -170,7 +173,14 @@ const Menu = () => {
                     }}
                   >
                     <Space size={8}>
-                      <Avatar size={28} icon={<UserOutlined />} style={{ background: "#2FB46A", color: "#0A1F14" }} />
+                      <Avatar
+                        size={28}
+                        icon={<UserOutlined />}
+                        style={{
+                          background: themeMode === "dark" ? "#E6A817" : "rgba(255,255,255,0.18)",
+                          color: themeMode === "dark" ? "#2A3439" : "#FFFFFF",
+                        }}
+                      />
                       {screens.xl ? (
                         <span
                           style={{

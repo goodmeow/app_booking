@@ -17,24 +17,38 @@ dikonfirmasi sebelum dibuat, dan Delivery Gate dijalankan sebelum menyerahkan UI
 
 ## Palet
 
-| Peran | Warna | Pemakaian |
-|---|---|---|
-| Brand base | Gunmetal `#2A3439` | permukaan gelap, header, wordmark |
-| Brand accent | Harvest Gold `#E6A817` | satu-satunya aksen brand: CTA utama, penanda aktif, detail logo |
-| Netral terang | `#F3F6F9` / `#FFFFFF` | latar terang, kartu |
-| Status tersedia | `#0B6B3A` / `#3DDC84` | hanya status ruang |
-| Status akan datang | `#FFB800` | hanya status ruang |
-| Status terpakai | `#B3261E` / `#FF8A80` | hanya status ruang |
-| Status offline | slate `#2A323C` | hanya status ruang |
+Dua mode memakai dua palet brand, sesuai keputusan pemilik produk:
+
+- **Mode gelap: Prasada** (Booklet 2024).
+- **Mode terang: RMH** (buletin Kaba Raya, PT Raya Megah Hartama Group).
+
+| Peran | Warna | Mode | Pemakaian |
+|---|---|---|---|
+| Prasada base | Gunmetal `#2A3439` | gelap | permukaan, header |
+| Prasada accent | Harvest Gold `#E6A817` | gelap | aksen tunggal: menu aktif, CTA, detail logo |
+| RMH primary | Biru `#005C96` | terang | header, tombol utama, link, menu aktif |
+| RMH navy | `#082A76` | terang | teks judul atau permukaan gelap |
+| RMH light blue | `#409FD2` | terang | dekorasi dan hover, bukan teks |
+| RMH orange | `#D49015` | terang | aksen dekoratif kecil, bukan teks |
+| Netral terang | `#F3F6F9` / `#FFFFFF` | terang | latar, kartu |
+| Status tersedia | `#0B6B3A` / `#3DDC84` | keduanya | hanya status ruang |
+| Status akan datang | `#FFB800` | keduanya | hanya status ruang |
+| Status terpakai | `#B3261E` / `#FF8A80` | keduanya | hanya status ruang |
+| Status offline | slate `#2A323C` | keduanya | hanya status ruang |
 
 Aturan:
 
-- Gold tidak dipakai untuk status ruang; hijau, merah, dan amber tidak dipakai
-  sebagai warna brand.
-- Maksimal satu aksen gold per layar. Kalau semuanya disorot, tidak ada yang
+- Gold hanya di mode gelap; biru RMH hanya di mode terang. Jangan mencampur
+  keduanya di satu layar.
+- Gold dan biru tidak dipakai untuk status ruang; hijau, merah, dan amber tidak
+  dipakai sebagai warna brand.
+- Maksimal satu aksen brand per layar. Kalau semuanya disorot, tidak ada yang
   disorot.
-- Kontras teks minimal WCAG AA (4.5:1). Token sekarang lulus (6,5:1 sampai
-  16,3:1 pada pasangan teks/latar utama).
+- Biru muda dan oranye RMH hanya dekoratif; teks memakai biru `#005C96`, navy,
+  atau netral.
+- Kontras teks minimal WCAG AA (4.5:1). Pasangan yang dipakai sudah diukur:
+  putih di biru 7,07:1, biru di putih 7,07:1, gunmetal di gold 6,05:1, putih
+  di gold tidak dipakai (2,1:1).
 
 ## Tipografi
 
@@ -71,13 +85,12 @@ Aturan:
 - Statistik, testimoni, atau klaim keamanan tanpa bukti.
 - Tombol atau link tanpa tujuan.
 
-## Keputusan terbuka (perlu persetujuan pemilik)
+## Keputusan pemilik
 
-Primary CMS sekarang hijau `#2FB46A`, sedangkan aksen brand adalah gold
-`#E6A817`.
+- Mode gelap tetap Prasada: gunmetal dan gold.
+- Mode terang memakai palet RMH: biru `#005C96` sebagai primary, netral terang,
+  dan aksen dekoratif biru muda atau oranye.
+- Hijau `#2FB46A` tidak lagi menjadi warna brand; hijau hanya status ruang.
 
-- Rekomendasi: gold menjadi satu-satunya aksen brand; hijau turun menjadi status
-  "tersedia".
-- Alternatif: pertahankan hijau sebagai primary dan gold hanya di logo.
-
-Sampai diputuskan, kode tidak diubah.
+Implementasi ada di `client/theme.js` dan `client/core/Menu.js` pada branch
+`experiment/antd-prasada-branding`.
