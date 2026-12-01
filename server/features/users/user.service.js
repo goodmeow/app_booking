@@ -394,16 +394,24 @@ export const directoryScope = (principal, query = {}) => {
 };
 
 export const getUsers = async (principal, query = {}, { manageUsers = false } = {}) => {
-  // The users menu keeps the complete list, including employee ID, cards,
-  // floor, and the master-card flag; the search parameter does not apply.
-  if (manageUsers) return listEmployees();
-
-  const { scope, term, floors, limit } = directoryScope(principal, query);
-  if (scope === "none") return [];
-  if (scope === "search") {
-    const matches = await searchEmployeeDirectory({ term, limit });
+  // A search term always narrows the result, even for accounts that can manage
+  // users. The on-behalf and attendee pickers call this endpoint with q and
+  // must not receive the whole employee list.
+  const searchTerm = normalizedDirectorySearch(query.q);
+  if (searchTerm) {
+    const matches = await searchEmployeeDirectory({
+      term: searchTerm,
+      limit: DIRECTORY_SEARCH_LIMIT,
+    });
     return matches.map(directoryEmployee);
   }
+
+  // The users menu keeps the complete list, including employee ID, cards,
+  // floor, and the master-card flag; without q nothing is narrowed.
+  if (manageUsers) return listEmployees();
+
+  const { scope, floors } = directoryScope(principal, {});
+  if (scope === "none") return [];
   const colleagues = await listEmployeeDirectory(floors);
   return colleagues.map(directoryEmployee);
 };
