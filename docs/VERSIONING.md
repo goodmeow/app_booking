@@ -62,7 +62,7 @@ Alur default setiap bump versi (wajib, bukan opsional):
   di `public/apk/kiosk-release.apk`: 21.553.648 byte, SHA-256
   `9d0b2ac46b45976d5e7f1bef07f3d3b87c44784fb9c92855e0976a7347aee153`.
   Baris status di atas jam menampilkan versi APK + versi CMS yang disajikan
-  server (`v1.5.9 (36) · CMS 3.15.23` setelah deploy berikutnya) disertai tombol
+  server (`v1.5.9 (36) · CMS 3.15.23`) disertai tombol
   **Update** inline sehingga OTA bisa dimulai tanpa membuka menu tablet. Build
   membawa tombol **Buka pintu** kotak besar di tengah yang sejajar dengan baris
   aksi hijau. Badge mode pintu dan
@@ -87,12 +87,12 @@ Alur default setiap bump versi (wajib, bukan opsional):
   multi-lantai (`tbl_users.floors`), akses resepsionis per lantai, audit log,
   dan pengerasan security: rate-limit proxy, reset sandi, pairing kiosk,
   backup retry, auto-release, serta filter status ruangan per floor.
-- Bukti uji saat ini (2026-11-28, HEAD `4d57757`): unit server **133/133**,
-  client **107/107**; migrasi terakhir `032_event_door_access.sql`. Status UAT
-  saat ini (2026-11-28): **UAT live** (`http://<uat-host>:8082`, `uat-tunnel`)
-  sudah dideploy pada commit `4d57757`, CMS `3.15.22`, migrasi
+- Bukti uji saat ini (2026-12-01, HEAD `6e90a32`): unit server **140/140**,
+  client **111/111**; migrasi terakhir `032_event_door_access.sql`. Status UAT
+  saat ini (2026-12-01): **UAT live** (`http://<uat-host>:8082`, `uat-server`)
+  sudah dideploy pada commit `6e90a32`, CMS `3.15.23`, migrasi
   `032_event_door_access.sql`, app/web/db sehat; **UAT local test bed**
-  (`http://127.0.0.1:8082`) tidak aktif saat audit (connection refused).
+  (`http://127.0.0.1:8082`) aktif dengan versi yang sama, bind lokal saja.
 - Bukti historis 2026-10-30 di checkout build `<build-checkout>`
   (tag `v3.13.0`): unit server **85/85**, unit kiosk **21/21**, client
   **99/99**, regresi **105/105** (0 skip), parity prepare **2/2**, parity
@@ -135,7 +135,9 @@ Alur default setiap bump versi (wajib, bukan opsional):
 - `package.json` dan `package-lock.json` naik ke `3.15.23`. Tidak ada migrasi
   baru; APK kiosk tetap `1.5.9 (36)`.
 - Verifikasi: unit server **140/140**, client **111/111**, build client lulus,
-  lint 0 error. UAT live masih CMS `3.15.22` sampai deploy berikutnya.
+  lint 0 error. Dideploy ke uat-server 2026-12-01 pada `6e90a32`: health
+  `{"ok":true}`, aset web memuat `3.15.23`, manifest APK tetap 1.5.9 (36),
+  migrasi terakhir tetap `032_event_door_access.sql`, 0 error log.
 
 ### Ver 3 Rev 38 - 2026-11-28
 - APK kiosk **1.5.9 (36)** ditebar di `public/apk/kiosk-release.apk`

@@ -19,11 +19,11 @@ Versi saat ini: CMS/API **3.15.23** (Ver 3 Rev 39) · APK kiosk **1.5.9**
 
 | Lingkungan | URL | Commit | Migrasi terakhir | Status |
 |---|---|---|---|---|
-| UAT local test bed | `http://127.0.0.1:8082` | `-` | `-` | tidak aktif saat audit (connection refused) |
-| UAT live | `http://<uat-host>:8082` | `4d57757` | `032_event_door_access.sql` | app/web/db sehat, CMS 3.15.22 |
+| UAT local test bed | `http://127.0.0.1:8082` | `6e90a32` | `032_event_door_access.sql` | aktif 2026-12-01 (bind `127.0.0.1`), CMS 3.15.23 |
+| UAT live | `http://<uat-host>:8082` | `6e90a32` | `032_event_door_access.sql` | app/web/db sehat, CMS 3.15.23 (deploy 2026-12-01) |
 
 Bukti uji terakhir di checkout build `<build-checkout>`
-(HEAD `51b049d` + bump, 2026-12-01): unit server **140/140**, client **111/111**;
+(HEAD `6e90a32`, 2026-12-01): unit server **140/140**, client **111/111**;
 `build:client` dan `build:server:check` lulus; lint 0 error (warning tersisa). Regresi **105/105**
 dan parity **8/8** adalah angka 2026-10-30 yang **belum dijalankan ulang**
 (suite destruktif, butuh persetujuan). APK kiosk saat ini **1.5.9 (36)**,

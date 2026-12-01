@@ -11,10 +11,10 @@ otomatis.
 |---|---|
 | CMS/API | **3.15.23** (Ver 3 Rev 39) |
 | APK kiosk | **1.5.9 (36)** |
-| Deploy UAT live terakhir | **`1e7a545`** (CMS 3.15.22, 2026-11-30) |
+| Deploy UAT live terakhir | **`6e90a32`** (CMS 3.15.23, 2026-12-01) |
 | Migrasi terakhir | `032_event_door_access.sql` |
-| UAT local test bed | `http://127.0.0.1:8082` — tidak aktif saat audit (connection refused) |
-| UAT live | `http://<uat-host>:8082` (`uat-tunnel`) — app/web/db sehat, menyajikan CMS 3.15.22 (`032_event_door_access.sql`) |
+| UAT local test bed | `http://127.0.0.1:8082` — aktif 2026-12-01 (bind `127.0.0.1`), CMS 3.15.23 |
+| UAT live | `http://<uat-host>:8082` (`uat-server`) — app/web/db sehat, menyajikan CMS 3.15.23 (`032_event_door_access.sql`) |
 | Domain baru | `<uat-domain>` — DNS + vhost nginx **belum aktif** |
 | Database | `360booking` (PostgreSQL 16 di stack Docker UAT) |
 | Commit rilis 3.12.1 (historis) | `69fc547` + `3.12.0` (bump) + `ec6baac` + `5509fe8` + `c43be28` + `45785a5` + `60af46e` + `6452b7c` + `4f463fb` + `26691c8` + `1ee10c7` + `3b9f623` + `6cb0704` + `0d17a4f` |
@@ -123,7 +123,7 @@ otomatis.
   `/apk/kiosk-release.apk` 200 (port 8082).
 - [x] Setup admin + impor user bersih di DB UAT; akun meeting room dibuat.
 - [x] Tablet dipairing ke server UAT, footer `v1.4.4 (25) · CMS 3.12.0`
-  (historis; sekarang baris status di atas jam `v1.5.9 (36) · CMS 3.15.22`).
+  (historis; sekarang baris status di atas jam `v1.5.9 (36) · CMS 3.15.23`).
 - [x] Akses pintu end-to-end: APK → `/api` validasi kartu 200 → CH340 relay
   di tablet → klik relay fisik.
 - [x] Akses per peran: `super_admin` dari `/setup`, matrix menu per peran,
@@ -153,7 +153,8 @@ otomatis.
   tetap 1.5.2 (29).
 - [x] Rilis **3.15.23 (Ver 3 Rev 39)** — 2026-12-01: tema dua mode (RMH
   terang, Prasada gelap), pencarian nama di picker on-behalf, perbaikan
-  test; unit server 140/140, client 111/111; belum dideploy ke UAT.
+  test; unit server 140/140, client 111/111; dideploy ke uat-server pada
+  `6e90a32` (backup DB + app tersimpan).
 - [x] Rilis **3.15.22 (Ver 3 Rev 38)** dan APK kiosk **1.5.9 (36)** —
   2026-11-28, commit `4d57757` (commit kioskapp `6a61885`); tombol Buka pintu,
   status/versi di atas jam, dan Update inline. Jalur OTA 1.5.8 (35) -> 1.5.9
