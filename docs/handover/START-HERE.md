@@ -28,12 +28,12 @@ Skrip demo masih ada di repo karena dirujuk harness unit/parity.
 
 | Lingkungan | URL | Commit | Migrasi | Status |
 |---|---|---|---|---|
-| UAT local test bed | `http://127.0.0.1:8082` | `6e90a32` | `032_event_door_access.sql` | aktif 2026-12-01 (bind `127.0.0.1`), CMS 3.15.23 |
-| UAT live | `http://<uat-host>:8082` | `6e90a32` | `032_event_door_access.sql` | app/web/db sehat (CMS 3.15.23) |
+| UAT local test bed | `http://127.0.0.1:8082` | `26ed1e2` | `032_event_door_access.sql` | aktif 2026-12-02 (bind `127.0.0.1`), CMS 3.15.24 |
+| UAT live | `http://<uat-host>:8082` | `26ed1e2` | `032_event_door_access.sql` | app/web/db sehat (CMS 3.15.24) |
 
-UAT live (`uat-server`) menyajikan CMS **3.15.23** (Ver 3 Rev 39) dengan
-migrasi `032_event_door_access.sql`; dideploy ulang 2026-12-01 pada commit
-`6e90a32`. UAT local test bed aktif di `127.0.0.1:8082` dengan versi yang sama.
+UAT live (`uat-server`) menyajikan CMS **3.15.24** (Ver 3 Rev 40) dengan
+migrasi `032_event_door_access.sql`; dideploy ulang 2026-12-02 pada commit
+`26ed1e2`. UAT local test bed aktif di `127.0.0.1:8082` dengan versi yang sama.
 
 ```bash
 git clone <repo-url> app_booking
@@ -59,7 +59,7 @@ operator, jangan ditulis di repo. Detail prosedur ada di
 | Database | `database/migrations/` (urut), seed disposable di `database/seeds/` |
 | Test | `server/tests/unit|parity|regression`, `client/tests` |
 | Deploy Ubuntu 22.04 | `deploy/` (lihat `deploy/README.md`) |
-| Versi & riwayat | `docs/VERSIONING.md`, `package.json` (`3.15.23` = Ver 3 Rev 39), APK kiosk `1.5.9` (code 36) |
+| Versi & riwayat | `docs/VERSIONING.md`, `package.json` (`3.15.24` = Ver 3 Rev 40), APK kiosk `1.5.9` (code 36) |
 
 ## 4. Alur kiosk singkat
 
@@ -75,7 +75,7 @@ operator, jangan ditulis di repo. Detail prosedur ada di
    - **Finish/Selesai** disembunyikan; muncul setelah **5 tap** pada pill
      **IN USE** (easter egg operator).
 4. Baris status di atas jam menampilkan versi APK + versi CMS
-   (`v1.5.9 (36) · CMS 3.15.23`), berguna untuk memastikan tablet dan server
+   (`v1.5.9 (36) · CMS 3.15.24`), berguna untuk memastikan tablet dan server
    memakai rilis yang sama.
 5. Admin mengelola perangkat di CMS → Manajemen → Perangkat Tablet (LED,
    tampilkan judul, cabut perangkat, unduh APK). Pengaturan global (timer
@@ -85,7 +85,7 @@ operator, jangan ditulis di repo. Detail prosedur ada di
    peran** dan **log audit**.
 6. Update APK tablet: unduh dari `https://<domain>/apk/index.html` (atau tombol
    Unduh APK Tablet). Versi saat ini `1.5.9` (36); baris status di atas jam
-   menampilkan `v1.5.9 (36) · CMS 3.15.23`. Build tag distribusi tercatat di
+   menampilkan `v1.5.9 (36) · CMS 3.15.24`. Build tag distribusi tercatat di
    `public/apk/README.md`.
 
 ## 5. Gate kualitas

@@ -9,12 +9,12 @@ otomatis.
 
 | Item | Nilai |
 |---|---|
-| CMS/API | **3.15.23** (Ver 3 Rev 39) |
+| CMS/API | **3.15.24** (Ver 3 Rev 40) |
 | APK kiosk | **1.5.9 (36)** |
-| Deploy UAT live terakhir | **`6e90a32`** (CMS 3.15.23, 2026-12-01) |
+| Deploy UAT live terakhir | **`26ed1e2`** (CMS 3.15.24, 2026-12-02) |
 | Migrasi terakhir | `032_event_door_access.sql` |
-| UAT local test bed | `http://127.0.0.1:8082` — aktif 2026-12-01 (bind `127.0.0.1`), CMS 3.15.23 |
-| UAT live | `http://<uat-host>:8082` (`uat-server`) — app/web/db sehat, menyajikan CMS 3.15.23 (`032_event_door_access.sql`) |
+| UAT local test bed | `http://127.0.0.1:8082` — aktif 2026-12-02 (bind `127.0.0.1`), CMS 3.15.24 |
+| UAT live | `http://<uat-host>:8082` (`uat-server`) — app/web/db sehat, menyajikan CMS 3.15.24 (`032_event_door_access.sql`) |
 | Domain baru | `<uat-domain>` — DNS + vhost nginx **belum aktif** |
 | Database | `360booking` (PostgreSQL 16 di stack Docker UAT) |
 | Commit rilis 3.12.1 (historis) | `69fc547` + `3.12.0` (bump) + `ec6baac` + `5509fe8` + `c43be28` + `45785a5` + `60af46e` + `6452b7c` + `4f463fb` + `26691c8` + `1ee10c7` + `3b9f623` + `6cb0704` + `0d17a4f` |
@@ -43,7 +43,7 @@ otomatis.
 
 ## Sudah selesai
 
-- CMS/API 3.15.23 (Ver 3 Rev 39), APK 1.5.9 (36), branding upload, week start,
+- CMS/API 3.15.24 (Ver 3 Rev 40), APK 1.5.9 (36), branding upload, week start,
   backup settings.
 - **Resepsionis**: tombol Edit/Batalkan mengikuti flag `can_mutate`; meeting
   karyawan di lantai akses resepsionis bisa dibatalkan.
@@ -123,7 +123,7 @@ otomatis.
   `/apk/kiosk-release.apk` 200 (port 8082).
 - [x] Setup admin + impor user bersih di DB UAT; akun meeting room dibuat.
 - [x] Tablet dipairing ke server UAT, footer `v1.4.4 (25) · CMS 3.12.0`
-  (historis; sekarang baris status di atas jam `v1.5.9 (36) · CMS 3.15.23`).
+  (historis; sekarang baris status di atas jam `v1.5.9 (36) · CMS 3.15.24`).
 - [x] Akses pintu end-to-end: APK → `/api` validasi kartu 200 → CH340 relay
   di tablet → klik relay fisik.
 - [x] Akses per peran: `super_admin` dari `/setup`, matrix menu per peran,
@@ -151,6 +151,9 @@ otomatis.
   menu, 401, drawer, editor, management) lulus verify (client 102/102, unit
   98/98), dideploy ke UAT local + UAT live 2026-11-23, commit `fea8925`; APK
   tetap 1.5.2 (29).
+- [x] Rilis **3.15.24 (Ver 3 Rev 40)** — 2026-12-02: hapus baris kartu saat
+  user dihapus agar nomor bisa dipakai ulang, ditambah backfill 2 kartu di
+  uat-server; unit server 141/141, client 111/111; dideploy ke uat-server.
 - [x] Rilis **3.15.23 (Ver 3 Rev 39)** — 2026-12-01: tema dua mode (RMH
   terang, Prasada gelap), pencarian nama di picker on-behalf, perbaikan
   test; unit server 140/140, client 111/111; dideploy ke uat-server pada

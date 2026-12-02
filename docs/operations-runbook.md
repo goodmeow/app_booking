@@ -3,7 +3,7 @@
 Panduan menjalankan, merawat, dan memulihkan RoomBooking. Sumber utama
 deploy tetap [`../deploy/README.md`](../deploy/README.md); dokumen ini
 melengkapi bagian operasional yang belum tercakup di sana. Versi acuan:
-CMS/API `3.15.23` (Ver 3 Rev 39), APK kiosk `1.5.9` (code 36).
+CMS/API `3.15.24` (Ver 3 Rev 40), APK kiosk `1.5.9` (code 36).
 
 Semua contoh memakai placeholder `<ip-server>` / `<domain>`; jangan menulis
 IP atau kredensial nyata ke repo.
@@ -12,8 +12,8 @@ IP atau kredensial nyata ke repo.
 
 | Lingkungan | URL | Commit | Versi | Migrasi | Kesehatan | Bukti uji |
 |---|---|---|---|---|---|---|
-| UAT local test bed | `http://127.0.0.1:8082` | `6e90a32` | CMS 3.15.23 (Ver 3 Rev 39), APK 1.5.9 (36) | `032_event_door_access.sql` | aktif 2026-12-01 (bind `127.0.0.1`) | unit server 140/140, client 111/111 |
-| UAT live | `http://<uat-host>:8082` | `6e90a32` | CMS 3.15.23 (Ver 3 Rev 39), APK 1.5.9 (36) | `032_event_door_access.sql` | app/web/db sehat | unit server 140/140, client 111/111 (HEAD `6e90a32`), build client lulus, lint 0 error |
+| UAT local test bed | `http://127.0.0.1:8082` | `26ed1e2` | CMS 3.15.24 (Ver 3 Rev 40), APK 1.5.9 (36) | `032_event_door_access.sql` | aktif 2026-12-02 (bind `127.0.0.1`) | unit server 141/141, client 111/111 |
+| UAT live | `http://<uat-host>:8082` | `26ed1e2` | CMS 3.15.24 (Ver 3 Rev 40), APK 1.5.9 (36) | `032_event_door_access.sql` | app/web/db sehat | unit server 141/141, client 111/111 (HEAD `26ed1e2`), build client lulus, lint 0 error |
 
 Keduanya memakai stack Docker Alpine (§2.5) di port `8082` saat aktif. Alur
 `npm run demo` tidak lagi dipakai sebagai prosedur; skrip demo hanya tersisa
@@ -552,7 +552,7 @@ memicu langkah ini karena memakai database `360booking_parity_test`.
 
 Verifikasi versi setelah pairing: baris status di atas jam menampilkan
 `v<versi APK> (<versionCode>) · CMS <versi server>` (contoh
-`v1.5.9 (36) · CMS 3.15.23`), bukan lagi “perangkat …”. Bila bagian `CMS`
+`v1.5.9 (36) · CMS 3.15.24`), bukan lagi “perangkat …”. Bila bagian `CMS`
 kosong/`unknown`, tablet belum berhasil memuat `/api/kiosk/context` versi
 terbaru — cek koneksi dan pastikan server sudah di-restart dengan build baru.
 Tombol **Finish** sengaja tersembunyi; muncul setelah **5 tap** pada pill
@@ -570,7 +570,7 @@ Tombol **Unduh APK Tablet** di CMS → Manajemen → Perangkat menunjuk ke
 file yang sama.
 
 1. Pastikan versi file sesuai rilis yang diumumkan: baris status di atas jam
-   harus menampilkan `v1.5.9 (36) · CMS 3.15.23` setelah update. Versi saat ini
+   harus menampilkan `v1.5.9 (36) · CMS 3.15.24` setelah update. Versi saat ini
    adalah `1.5.9` (36); build tag distribusi tercatat di
    `public/apk/README.md`.
 2. Unduh APK dari server sendiri (jangan dari chat/email), lalu pasang di
@@ -690,8 +690,8 @@ kontrak API tanpa memperbarui `docs/api-reference.md` dan test terkait.
 ### 11.1 UAT local test bed (`http://127.0.0.1:8082`)
 
 Lingkungan uji lokal tim: stack Docker Alpine (§2.5) dengan target migrasi
-`032_event_door_access.sql`, CMS 3.15.23 (Ver 3 Rev 39), dan APK 1.5.9 (36).
-Aktif 2026-12-01 di `127.0.0.1:8082` (bind lokal saja).
+`032_event_door_access.sql`, CMS 3.15.24 (Ver 3 Rev 40), dan APK 1.5.9 (36).
+Aktif 2026-12-02 di `127.0.0.1:8082` (bind lokal saja).
 
 ```bash
 C="docker-compose -f deploy/docker/compose.alpine.yaml -p roombooking-alpine"
@@ -715,7 +715,7 @@ curl -fsS http://127.0.0.1:8082/api/health         # {"ok":true}
 ### 11.2 UAT live (`http://<uat-host>:8082`)
 
 Server UAT yang dipakai pemilik produk dan tablet (`uat-server`), dideploy
-2026-12-01 pada commit `6e90a32`: CMS 3.15.23 (Ver 3 Rev 39), migrasi
+2026-12-02 pada commit `26ed1e2`: CMS 3.15.24 (Ver 3 Rev 40), migrasi
 `032_event_door_access.sql`, dan APK 1.5.9 (36); database UAT dipertahankan.
 
 1. Sinkronkan commit yang sudah lulus `npm run verify` dari branch `master` ke
@@ -733,8 +733,8 @@ Server UAT yang dipakai pemilik produk dan tablet (`uat-server`), dideploy
 2. Di host UAT: `$C up -d --build` (tanpa `down -v`).
 3. Verifikasi: `curl -fsS http://<uat-host>:8082/api/health` → `{"ok":true}`,
    `$C ps` menunjukkan db/app/web healthy, lalu buka CMS dan cek footer
-   `3.15.23`.
-4. Cek tablet: baris status di atas jam menampilkan `v1.5.9 (36) · CMS 3.15.23`
+   `3.15.24`.
+4. Cek tablet: baris status di atas jam menampilkan `v1.5.9 (36) · CMS 3.15.24`
    dan status **Online** di tab Perangkat.
 5. Bila ada migrasi baru, entrypoint container menerapkannya otomatis; backup
    DB dulu bila migrasi mengubah data.

@@ -25,13 +25,14 @@ Alur default setiap bump versi (wajib, bukan opsional):
    tes client, dan tes unit server.
 3. Naikkan versi, lalu tambah baris riwayat di bawah.
 
-## Posisi saat ini (Ver 3 Rev 39)
+## Posisi saat ini (Ver 3 Rev 40)
 
-- CMS + API: **Ver 3 Rev 39**, `package.json` `3.15.23`, ditampilkan di footer
-  semua halaman CMS (dari package.json). Rev 39 (2026-12-01) menambah tema dua
-  mode (terang RMH, gelap Prasada) dan memperbaiki pencarian nama di picker
-  on-behalf untuk pengelola user; rincian ada di riwayat di bawah. Rev 38
-  (`4d57757`) menandai rilis APK
+- CMS + API: **Ver 3 Rev 40**, `package.json` `3.15.24`, ditampilkan di footer
+  semua halaman CMS (dari package.json). Rev 40 (2026-12-02) menghapus baris
+  kartu saat user dihapus agar nomor kartu bisa dipakai ulang, dengan nomor
+  tetap tercatat di audit. Rev 39 (2026-12-01) menambah tema dua mode
+  (terang RMH, gelap Prasada) dan memperbaiki pencarian nama di picker
+  on-behalf. Rev 38 (`4d57757`) menandai rilis APK
   kiosk **1.5.9 (36)** beserta penyelarasan dokumen; perubahan server, API, dan
   migrasi akses pintu (`032_event_door_access.sql`) berasal dari Rev 37
   (`2ae3313`) dan wajib diterapkan saat upgrade dari `3.15.20`/`3.15.21`. Rev 37
@@ -62,7 +63,7 @@ Alur default setiap bump versi (wajib, bukan opsional):
   di `public/apk/kiosk-release.apk`: 21.553.648 byte, SHA-256
   `9d0b2ac46b45976d5e7f1bef07f3d3b87c44784fb9c92855e0976a7347aee153`.
   Baris status di atas jam menampilkan versi APK + versi CMS yang disajikan
-  server (`v1.5.9 (36) · CMS 3.15.23`) disertai tombol
+  server (`v1.5.9 (36) · CMS 3.15.24`) disertai tombol
   **Update** inline sehingga OTA bisa dimulai tanpa membuka menu tablet. Build
   membawa tombol **Buka pintu** kotak besar di tengah yang sejajar dengan baris
   aksi hijau. Badge mode pintu dan
@@ -87,10 +88,10 @@ Alur default setiap bump versi (wajib, bukan opsional):
   multi-lantai (`tbl_users.floors`), akses resepsionis per lantai, audit log,
   dan pengerasan security: rate-limit proxy, reset sandi, pairing kiosk,
   backup retry, auto-release, serta filter status ruangan per floor.
-- Bukti uji saat ini (2026-12-01, HEAD `6e90a32`): unit server **140/140**,
+- Bukti uji saat ini (2026-12-02, HEAD `26ed1e2`): unit server **141/141**,
   client **111/111**; migrasi terakhir `032_event_door_access.sql`. Status UAT
-  saat ini (2026-12-01): **UAT live** (`http://<uat-host>:8082`, `uat-server`)
-  sudah dideploy pada commit `6e90a32`, CMS `3.15.23`, migrasi
+  saat ini (2026-12-02): **UAT live** (`http://<uat-host>:8082`, `uat-server`)
+  sudah dideploy pada commit `26ed1e2` + bump, CMS `3.15.24`, migrasi
   `032_event_door_access.sql`, app/web/db sehat; **UAT local test bed**
   (`http://127.0.0.1:8082`) aktif dengan versi yang sama, bind lokal saja.
 - Bukti historis 2026-10-30 di checkout build `<build-checkout>`
@@ -119,7 +120,22 @@ Alur default setiap bump versi (wajib, bukan opsional):
 
 ## Riwayat
 
-### Ver 3 Rev 39 - 2026-12-01 (rilis saat ini)
+### Ver 3 Rev 40 - 2026-12-02 (rilis saat ini)
+- `deleteUser` sekarang mencabut master card lalu menghapus baris
+  `tbl_user_cards` milik akun yang dihapus. Unique index kartu berlaku global,
+  jadi baris lama menghalangi nomor kartu dipakai karyawan lain. Nomor kartu
+  tetap tercatat di audit `user.delete` (`oldValues.cards`).
+- Backfill di uat-server: 2 baris kartu milik akun terhapus dihapus dalam satu
+  transaksi; kartu `3723998122` kini bebas dipakai ulang.
+- Unit test baru memastikan baris kartu terhapus dan nomornya masuk audit.
+- `package.json` dan `package-lock.json` naik ke `3.15.24`. Tidak ada migrasi
+  baru; APK kiosk tetap `1.5.9 (36)`.
+- Verifikasi: unit server **141/141**, client **111/111**, build client lulus,
+  lint 0 error. Dideploy ke uat-server 2026-12-02 pada `26ed1e2` + bump:
+  health `{"ok":true}`, aset web memuat `3.15.24`, 0 error log; backup DB
+  `db-360booking-20261202-025025.sql.gz`.
+
+### Ver 3 Rev 39 - 2026-12-01
 - Tema dua mode di CMS. Mode terang memakai palet RMH dari buletin Kaba Raya:
   biru `#005C96` untuk primary, link, header, dan menu aktif. Mode gelap tetap
   Prasada: gunmetal `#2A3439` dan gold `#E6A817`. Header tidak lagi hitam

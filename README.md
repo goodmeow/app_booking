@@ -9,7 +9,7 @@ Express dan Socket.io, **PostgreSQL** sebagai basis data, dan **tablet kiosk**
 Tablet menampilkan status ruangan hari itu, menerima check-in, perpanjangan,
 pemesanan mendadak, dan membuka pintu lewat kartu NFC.
 
-Versi saat ini: CMS/API **3.15.23** (Ver 3 Rev 39) · APK kiosk **1.5.9**
+Versi saat ini: CMS/API **3.15.24** (Ver 3 Rev 40) · APK kiosk **1.5.9**
 (versionCode 36). Riwayat lengkap ada di [`docs/VERSIONING.md`](docs/VERSIONING.md).
 
 - Baru bergabung? Mulai dari [`docs/handover/START-HERE.md`](docs/handover/START-HERE.md).
@@ -19,11 +19,11 @@ Versi saat ini: CMS/API **3.15.23** (Ver 3 Rev 39) · APK kiosk **1.5.9**
 
 | Lingkungan | URL | Commit | Migrasi terakhir | Status |
 |---|---|---|---|---|
-| UAT local test bed | `http://127.0.0.1:8082` | `6e90a32` | `032_event_door_access.sql` | aktif 2026-12-01 (bind `127.0.0.1`), CMS 3.15.23 |
-| UAT live | `http://<uat-host>:8082` | `6e90a32` | `032_event_door_access.sql` | app/web/db sehat, CMS 3.15.23 (deploy 2026-12-01) |
+| UAT local test bed | `http://127.0.0.1:8082` | `26ed1e2` | `032_event_door_access.sql` | aktif 2026-12-02 (bind `127.0.0.1`), CMS 3.15.24 |
+| UAT live | `http://<uat-host>:8082` | `26ed1e2` | `032_event_door_access.sql` | app/web/db sehat, CMS 3.15.24 (deploy 2026-12-02) |
 
 Bukti uji terakhir di checkout build `<build-checkout>`
-(HEAD `6e90a32`, 2026-12-01): unit server **140/140**, client **111/111**;
+(HEAD `26ed1e2`, 2026-12-02): unit server **141/141**, client **111/111**;
 `build:client` dan `build:server:check` lulus; lint 0 error (warning tersisa). Regresi **105/105**
 dan parity **8/8** adalah angka 2026-10-30 yang **belum dijalankan ulang**
 (suite destruktif, butuh persetujuan). APK kiosk saat ini **1.5.9 (36)**,
