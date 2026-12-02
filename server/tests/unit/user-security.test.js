@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   addUserCard,
+  deleteUser,
   deleteUserCard,
   editUser,
   markUserCardLost,
@@ -302,4 +303,21 @@ test("deleteUserCard deletes the card row and revokes master card", async () => 
     () => replaceUserCard(USER_ID, CARD_ID, "   ", principal, { execute }),
     (error) => error.status === 400 && error.code === "INVALID_CARD",
   );
+});
+
+test("deleteUser frees the card numbers so the physical card can be reassigned", async () => {
+  const { execute, queries } = createMockExecute({ cardStatus: "active" });
+  const principal = { _id: ADMIN_ID, role: "ADMIN" };
+
+  await deleteUser(USER_ID, principal, { execute });
+
+  const cardDeletes = queries.filter(
+    (entry) => entry.text.startsWith("DELETE FROM tbl_user_cards") && entry.text.includes("user_id = $2"),
+  );
+  assert.equal(cardDeletes.length, 1, "every card row of the deleted account must be removed");
+  assert.deepEqual(cardDeletes[0].values, [CARD_ID, USER_ID]);
+
+  const audit = queries.find((entry) => entry.text.includes("INSERT INTO tbl_audit_log"));
+  assert.ok(audit, "user.delete must be audited");
+  assert.match(String(audit.values[5]), /CARD-999/, "audit keeps the removed card numbers");
 });

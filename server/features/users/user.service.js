@@ -720,9 +720,12 @@ export const deleteUser = async (id, principal, { execute } = {}) => {
   const cards = await listUserCards(id, execute);
   const user = await softDeleteAccount(id, "employee", execute);
   if (!user) throw notFound("User not found");
-  // A deleted account must not leave a card that still opens the door.
+  // A deleted account must not keep a card that still opens the door, and the
+  // unique card index must be freed so the physical card can be assigned to
+  // someone else. The numbers stay in the audit entry below.
   for (const card of cards) {
     await setMasterCard(card.card_number, false, principal?._id, execute);
+    await deleteUserCardRow(id, card.id, execute);
   }
   await writeAudit(
     {
@@ -730,7 +733,10 @@ export const deleteUser = async (id, principal, { execute } = {}) => {
       action: "user.delete",
       entityType: "user",
       entityId: id,
-      oldValues: auditUserValues(before),
+      oldValues: {
+        ...auditUserValues(before),
+        cards: cards.map((card) => card.card_number),
+      },
     },
     execute,
   );
