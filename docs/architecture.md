@@ -3,7 +3,7 @@
 Dokumen ini menjelaskan komponen, alur request, dan batas kepercayaan **master
 branch** per 2026-11-28.
 
-- CMS/API: `3.15.24` (Ver 3 Rev 40)
+- CMS/API: `3.15.25` (Ver 3 Rev 41)
 - APK kiosk: `1.5.9 (36)` — repo terpisah `kioskapp`, lihat
   [`kioskapp/docs/ARCHITECTURE.md`](../../kioskapp/docs/ARCHITECTURE.md)
 - Face unlock: ada di branch/repo terpisah (`app_faceunlock-service`), **tidak**

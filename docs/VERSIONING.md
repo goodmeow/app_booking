@@ -25,14 +25,16 @@ Alur default setiap bump versi (wajib, bukan opsional):
    tes client, dan tes unit server.
 3. Naikkan versi, lalu tambah baris riwayat di bawah.
 
-## Posisi saat ini (Ver 3 Rev 40)
+## Posisi saat ini (Ver 3 Rev 41)
 
-- CMS + API: **Ver 3 Rev 40**, `package.json` `3.15.24`, ditampilkan di footer
-  semua halaman CMS (dari package.json). Rev 40 (2026-12-02) menghapus baris
-  kartu saat user dihapus agar nomor kartu bisa dipakai ulang, dengan nomor
-  tetap tercatat di audit. Rev 39 (2026-12-01) menambah tema dua mode
-  (terang RMH, gelap Prasada) dan memperbaiki pencarian nama di picker
-  on-behalf. Rev 38 (`4d57757`) menandai rilis APK
+- CMS + API: **Ver 3 Rev 41**, `package.json` `3.15.25`, ditampilkan di footer
+  semua halaman CMS (dari package.json). Rev 41 (2026-12-08) memperlebar
+  jendela status online tablet ke 150 detik agar tidak berkedip offline.
+  Rev 40 (2026-12-02) menghapus baris kartu saat user dihapus agar nomor
+  kartu bisa dipakai ulang, dengan nomor tetap tercatat di audit. Rev 39
+  (2026-12-01) menambah tema dua mode (terang RMH, gelap Prasada) dan
+  memperbaiki pencarian nama di picker on-behalf. Rev 38 (`4d57757`)
+  menandai rilis APK
   kiosk **1.5.9 (36)** beserta penyelarasan dokumen; perubahan server, API, dan
   migrasi akses pintu (`032_event_door_access.sql`) berasal dari Rev 37
   (`2ae3313`) dan wajib diterapkan saat upgrade dari `3.15.20`/`3.15.21`. Rev 37
@@ -63,7 +65,7 @@ Alur default setiap bump versi (wajib, bukan opsional):
   di `public/apk/kiosk-release.apk`: 21.553.648 byte, SHA-256
   `9d0b2ac46b45976d5e7f1bef07f3d3b87c44784fb9c92855e0976a7347aee153`.
   Baris status di atas jam menampilkan versi APK + versi CMS yang disajikan
-  server (`v1.5.9 (36) · CMS 3.15.24`) disertai tombol
+  server (`v1.5.9 (36) · CMS 3.15.25`) disertai tombol
   **Update** inline sehingga OTA bisa dimulai tanpa membuka menu tablet. Build
   membawa tombol **Buka pintu** kotak besar di tengah yang sejajar dengan baris
   aksi hijau. Badge mode pintu dan
@@ -91,7 +93,7 @@ Alur default setiap bump versi (wajib, bukan opsional):
 - Bukti uji saat ini (2026-12-02, HEAD `26ed1e2`): unit server **141/141**,
   client **111/111**; migrasi terakhir `032_event_door_access.sql`. Status UAT
   saat ini (2026-12-02): **UAT live** (`http://<uat-host>:8082`, `uat-server`)
-  sudah dideploy pada commit `26ed1e2` + bump, CMS `3.15.24`, migrasi
+  sudah dideploy pada commit `e372bd9`, CMS `3.15.25`, migrasi
   `032_event_door_access.sql`, app/web/db sehat; **UAT local test bed**
   (`http://127.0.0.1:8082`) aktif dengan versi yang sama, bind lokal saja.
 - Bukti historis 2026-10-30 di checkout build `<build-checkout>`
@@ -120,7 +122,23 @@ Alur default setiap bump versi (wajib, bukan opsional):
 
 ## Riwayat
 
-### Ver 3 Rev 40 - 2026-12-02 (rilis saat ini)
+### Ver 3 Rev 41 - 2026-12-08 (rilis saat ini)
+- Jendela status online tablet dinaikkan dari 60 ke 150 detik di
+  `publicKioskDevice` dan di SQL status ruangan (`listRoomStatus`). Root cause:
+  `last_seen_at` hanya ditulis maksimal sekali per 60 detik, tablet poll tiap
+  20 detik, sehingga umur `last_seen` mencapai ~80 detik dan indikator
+  berkedip offline sekitar 20 detik tiap siklus.
+- Bukti sebelum fix: sampling 2 menit di uat-server menunjukkan umur maks
+  75-79 detik pada 8 dari 11 tablet dan 4-8 dari 24 sampel offline walau
+  polling terus berjalan.
+- Unit test baru mengunci batas: 100 detik online, 160 detik offline.
+- `package.json` dan `package-lock.json` naik ke `3.15.25`. Tidak ada migrasi
+  baru; APK kiosk tetap `1.5.9 (36)`.
+- Verifikasi: unit server **142/142**, client **111/111**, build client lulus,
+  lint 0 error. Dideploy ke uat-server 2026-12-08 pada `e372bd9` + bump;
+  sampling ulang tidak lagi menemukan sampel offline palsu.
+
+### Ver 3 Rev 40 - 2026-12-02
 - `deleteUser` sekarang mencabut master card lalu menghapus baris
   `tbl_user_cards` milik akun yang dihapus. Unique index kartu berlaku global,
   jadi baris lama menghalangi nomor kartu dipakai karyawan lain. Nomor kartu
