@@ -41,3 +41,16 @@ test("the public device mapping exposes both action toggles", () => {
   assert.equal(device.instantEnabled, true);
   assert.equal(device.scheduleEnabled, false);
 });
+test("a polling tablet stays online across the last-seen write interval", () => {
+  const recent = publicKioskDevice({
+    ...deviceRow,
+    last_seen_at: new Date(Date.now() - 100_000).toISOString(),
+  });
+  assert.equal(recent.online, true);
+
+  const stale = publicKioskDevice({
+    ...deviceRow,
+    last_seen_at: new Date(Date.now() - 160_000).toISOString(),
+  });
+  assert.equal(stale.online, false);
+});

@@ -525,7 +525,7 @@ export const listRoomStatus = async () =>
    LEFT JOIN LATERAL (
      SELECT bool_or(
        device.revoked_at IS NULL
-       AND device.last_seen_at > now() - interval '60 seconds'
+       AND device.last_seen_at > now() - interval '150 seconds'
      ) AS online
      FROM tbl_kiosk_devices device
      WHERE device.room_id = u._id

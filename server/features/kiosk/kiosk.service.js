@@ -90,7 +90,10 @@ const CMS_VERSION = readCmsVersion();
 const MILLISECONDS_PER_MINUTE = 60_000;
 const MILLISECONDS_PER_HOUR = 60 * MILLISECONDS_PER_MINUTE;
 // A device counts as online while it keeps sending requests within this window.
-const KIOSK_ONLINE_WINDOW_MS = 60 * 1000;
+// The window must stay well above the last-seen write interval plus the tablet
+// poll interval (60s + 2 x 20s), otherwise the indicator flickers offline
+// between writes even though the tablet keeps polling.
+const KIOSK_ONLINE_WINDOW_MS = 150 * 1000;
 const MIN_BOOKING_MINUTES = 5;
 const MAX_BOOKING_MINUTES = 240;
 const DEFAULT_INSTANT_MINUTES = 30;
